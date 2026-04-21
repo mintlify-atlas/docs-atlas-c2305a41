@@ -1,0 +1,465 @@
+---
+title: "Account and profile management API"
+description: "Authenticated PATCH endpoints for updating credentials, profile info, links, and appearance settings including background, buttons, typography, and icons."
+---
+
+The account and management API covers two groups of endpoints. The `account/` routes handle credential changes (email, password, username) and are designed for the account settings page. The `manage/` routes handle everything visible on the public biolink page — profile info, links, and appearance settings including background, buttons, typography, icons, layout, effects, and embedded widgets. Every endpoint in both groups requires an active session; requests without a valid session receive a `401 Unauthorized` response.
+
+<Warning>
+All endpoints in this section require authentication. Include the session cookie in every request. Unauthenticated requests return `{ "status": 401, "ok": false, "message": "Unauthorized" }`.
+</Warning>
+
+---
+
+## Account endpoints (`/api/account/`)
+
+### PATCH `/api/account/email`
+
+Updates the authenticated user's email address. The new value is lowercased before saving. The endpoint checks for uniqueness and rejects the request if the email is already in use.
+
+**Request body**
+
+<ParamField body="email" type="string" required>
+  The new email address. Stored in lowercase.
+</ParamField>
+
+**Response**
+
+```json
+{ "status": 200, "ok": true, "data": null, "message": "Email updated successfully" }
+```
+
+**Error cases**
+
+| Status | Reason |
+|---|---|
+| `400` | `email` is missing from the request body |
+| `400` | A different user already has this email |
+| `401` | No active session |
+
+---
+
+### PATCH `/api/account/password`
+
+Changes the authenticated user's password. Requires the current password for verification before hashing and saving the new one.
+
+**Request body**
+
+<ParamField body="oldPassword" type="string" required>
+  The user's current plaintext password. Compared against the stored bcrypt hash.
+</ParamField>
+
+<ParamField body="newPassword" type="string" required>
+  The new plaintext password. Hashed with bcrypt before storage.
+</ParamField>
+
+**Response**
+
+```json
+{ "status": 200, "ok": true, "data": null, "message": "Password changed successfully" }
+```
+
+**Error cases**
+
+| Status | Reason |
+|---|---|
+| `400` | `oldPassword` or `newPassword` missing |
+| `400` | `oldPassword` does not match the stored hash |
+| `401` | No active session |
+
+---
+
+### PATCH `/api/account/username`
+
+Changes the authenticated user's username. The new value is lowercased before saving. The endpoint checks for uniqueness across all users.
+
+<Note>
+Changing a username immediately changes the public URL of the user's biolink page. The `lastUpdatedUsername` field is updated to `now()` to support a future cooldown check.
+</Note>
+
+**Request body**
+
+<ParamField body="username" type="string" required>
+  The desired new username. Stored in lowercase.
+</ParamField>
+
+**Response**
+
+```json
+{ "status": 200, "ok": true, "data": null, "message": "Username updated successfully" }
+```
+
+**Error cases**
+
+| Status | Reason |
+|---|---|
+| `400` | `username` is missing |
+| `400` | Username is already taken by another user |
+| `401` | No active session |
+
+---
+
+## Manage endpoints (`/api/manage/`)
+
+All manage endpoints use `PATCH` and follow an upsert pattern: if the related record already exists for the authenticated user it is updated; otherwise a new record is created. Field values sent as `null` or omitted are stored as `null`, clearing the existing value.
+
+### PATCH `/api/manage/profile`
+
+Updates the user's public profile information shown on the biolink page.
+
+**Request body**
+
+<ParamField body="title" type="string">
+  Headline or job title displayed on the page.
+</ParamField>
+
+<ParamField body="bio" type="string">
+  Short biography text.
+</ParamField>
+
+<ParamField body="image" type="string">
+  URL of the profile image.
+</ParamField>
+
+<ParamField body="occupation" type="string">
+  Occupation label.
+</ParamField>
+
+<ParamField body="location" type="string">
+  Location label.
+</ParamField>
+
+**Response**
+
+```json
+{ "status": 200, "ok": true, "data": null, "message": "Profile updated successfully" }
+```
+
+---
+
+### PATCH `/api/manage/background`
+
+Updates or creates the page background settings. Upserts the `Background` record.
+
+**Request body**
+
+<ParamField body="color" type="string">
+  Solid background colour as a CSS colour string.
+</ParamField>
+
+<ParamField body="url" type="string">
+  Background image or video URL.
+</ParamField>
+
+<ParamField body="gradientStartColor" type="string">
+  Gradient start colour.
+</ParamField>
+
+<ParamField body="gradientEndColor" type="string">
+  Gradient end colour.
+</ParamField>
+
+<ParamField body="gradientAngle" type="number">
+  Gradient angle in degrees.
+</ParamField>
+
+<ParamField body="gradientEnabled" type="boolean">
+  Whether the gradient is active.
+</ParamField>
+
+**Response**
+
+```json
+{ "status": 200, "ok": true, "data": { ...backgroundRecord }, "message": "Background updated successfully" }
+```
+
+---
+
+### PATCH `/api/manage/buttons`
+
+Updates or creates the link button style settings. Upserts the `Buttons` record.
+
+**Request body**
+
+<ParamField body="backgroundColor" type="string">
+  Button background colour.
+</ParamField>
+
+<ParamField body="backgroundOpacity" type="number">
+  Background opacity from `0.0` to `1.0`.
+</ParamField>
+
+<ParamField body="backgroundBlur" type="number">
+  Backdrop blur in pixels.
+</ParamField>
+
+<ParamField body="backgroundSocialColor" type="boolean">
+  Use the platform brand colour as the button background.
+</ParamField>
+
+<ParamField body="shadowSolid" type="boolean">
+  Enable a solid drop shadow.
+</ParamField>
+
+<ParamField body="shadowSpreadRadius" type="number">
+  Shadow spread radius in pixels.
+</ParamField>
+
+<ParamField body="shadowColor" type="string">
+  Shadow colour.
+</ParamField>
+
+<ParamField body="borderRadius" type="number">
+  Border radius in pixels.
+</ParamField>
+
+<ParamField body="borderWidth" type="number">
+  Border width in pixels.
+</ParamField>
+
+<ParamField body="borderColor" type="string">
+  Border colour.
+</ParamField>
+
+<ParamField body="fontColor" type="string">
+  Button text colour.
+</ParamField>
+
+<ParamField body="fontShadow" type="boolean">
+  Add a text shadow to button labels.
+</ParamField>
+
+<ParamField body="fontFamily" type="string">
+  Button font family name.
+</ParamField>
+
+<ParamField body="textHidden" type="boolean">
+  Hide the button label text.
+</ParamField>
+
+---
+
+### PATCH `/api/manage/typography`
+
+Updates typography settings (title and body text fonts, colours, username visibility). Upserts the `Profile` record.
+
+**Request body**
+
+<ParamField body="titleColor" type="string">
+  Title text colour.
+</ParamField>
+
+<ParamField body="titleFont" type="string">
+  Title font family.
+</ParamField>
+
+<ParamField body="textColor" type="string">
+  Body text colour.
+</ParamField>
+
+<ParamField body="textFont" type="string">
+  Body text font family.
+</ParamField>
+
+<ParamField body="hideUsername" type="boolean">
+  When `true`, the `@username` handle is hidden on the public page.
+</ParamField>
+
+---
+
+### PATCH `/api/manage/layout`
+
+Sets the page layout variant. Upserts the `Profile` record's `layout` field.
+
+**Request body**
+
+<ParamField body="layout" type="string" required>
+  Layout name. Must be one of: `Standard`, `Professional`, `Glassmorphism`, `WithCover`, `Bold`, `Modern`. Mapped to the Prisma `Layout` enum via `convertToPrismaLayout`.
+</ParamField>
+
+---
+
+### PATCH `/api/manage/icons`
+
+Updates social icon display settings. Validates `position`, `size`, and `backgroundRadius` values server-side before upserting the `Icons` record.
+
+**Request body**
+
+<ParamField body="shadow" type="boolean">
+  Add a drop shadow to icons.
+</ParamField>
+
+<ParamField body="style" type="string">
+  Icon visual style.
+</ParamField>
+
+<ParamField body="color" type="string">
+  Icon colour override.
+</ParamField>
+
+<ParamField body="position" type="string">
+  Icon row position: `"top"` or `"bottom"`.
+</ParamField>
+
+<ParamField body="size" type="string">
+  Icon size: `"small"`, `"medium"`, or `"large"`.
+</ParamField>
+
+<ParamField body="backgroundRadius" type="string">
+  Icon background container radius: `"none"`, `"sm"`, `"md"`, `"lg"`, or `"full"`.
+</ParamField>
+
+---
+
+### PATCH `/api/manage/effects`
+
+Updates title animation and background weather particle effects. Upserts the `Effect` record (stored in the `visuals` table).
+
+**Request body**
+
+<ParamField body="title" type="string">
+  Title animation effect name (maps to the `TitleEffect` type).
+</ParamField>
+
+<ParamField body="weather" type="string">
+  Background particle effect name (maps to the `BackgroundEffect` type).
+</ParamField>
+
+---
+
+## Link management endpoints (`/api/manage/links/`)
+
+### POST `/api/manage/links/website`
+
+Creates a new website link. Scrapes the destination URL to auto-populate `title` and `imageUrl`.
+
+**Request body**
+
+<ParamField body="url" type="string" required>
+  A valid URL. Validated by `isValidURL` before the scrape runs.
+</ParamField>
+
+**Response**
+
+```json
+{
+  "status": 200,
+  "ok": true,
+  "data": {
+    "id": "cllink012",
+    "userId": "cluser456",
+    "url": "https://example.com",
+    "title": "Example Domain",
+    "featured": false,
+    "archived": false,
+    "order": 0,
+    "imageUrl": "https://example.com/og.png",
+    "iconName": null
+  },
+  "message": "Website link created successfully"
+}
+```
+
+---
+
+### PATCH `/api/manage/links/website/[id]`
+
+Updates an existing website link. Requires both `title` and `url` in the request body.
+
+**Path parameters**
+
+<ParamField path="id" type="string" required>
+  The `WebsiteLink.id` to update.
+</ParamField>
+
+**Request body**
+
+<ParamField body="title" type="string" required>
+  Updated button label.
+</ParamField>
+
+<ParamField body="url" type="string" required>
+  Updated destination URL. Validated before saving.
+</ParamField>
+
+<ParamField body="archived" type="boolean">
+  Toggle visibility on the public page.
+</ParamField>
+
+<ParamField body="featured" type="boolean">
+  Toggle featured highlight.
+</ParamField>
+
+<ParamField body="imageUrl" type="string">
+  Updated preview image URL. Pass `null` to clear.
+</ParamField>
+
+<ParamField body="iconName" type="string">
+  Updated icon identifier. Pass `null` to clear.
+</ParamField>
+
+---
+
+### DELETE `/api/manage/links/website/[id]`
+
+Permanently deletes a website link and all its associated `WebsiteClick` records (cascade).
+
+**Path parameters**
+
+<ParamField path="id" type="string" required>
+  The `WebsiteLink.id` to delete.
+</ParamField>
+
+---
+
+### POST `/api/manage/links/platform`
+
+Creates a new platform (social) link. Validates the `provider` value against the supported platforms list.
+
+**Request body**
+
+<ParamField body="provider" type="string" required>
+  Platform name as it appears in `lib/constants/platforms.ts` (e.g., `"Twitter"`, `"GitHub"`).
+</ParamField>
+
+<ParamField body="username" type="string" required>
+  The user's handle on that platform.
+</ParamField>
+
+---
+
+### PATCH `/api/manage/links/platform/[id]`
+
+Updates an existing platform link.
+
+**Path parameters**
+
+<ParamField path="id" type="string" required>
+  The `PlatformLink.id` to update.
+</ParamField>
+
+**Request body**
+
+<ParamField body="provider" type="string" required>
+  Updated platform name. Validated against supported platforms.
+</ParamField>
+
+<ParamField body="username" type="string" required>
+  Updated handle on that platform.
+</ParamField>
+
+<ParamField body="archived" type="boolean">
+  Toggle visibility on the public page.
+</ParamField>
+
+---
+
+### DELETE `/api/manage/links/platform/[id]`
+
+Permanently deletes a platform link and all its associated `PlatformClick` records (cascade).
+
+**Path parameters**
+
+<ParamField path="id" type="string" required>
+  The `PlatformLink.id` to delete.
+</ParamField>

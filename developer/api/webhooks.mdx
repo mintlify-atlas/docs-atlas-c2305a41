@@ -1,0 +1,166 @@
+---
+title: "Stripe webhook integration"
+description: "linkinbio.at processes Stripe charge.succeeded events to grant premium access. Covers signature verification, the handler logic, and endpoint setup."
+---
+
+linkinbio.at uses a single Stripe webhook endpoint to process payment events and update subscription state in the database. When a payment succeeds, Stripe sends a `charge.succeeded` event to your deployment's `/api/webhook` route. The handler verifies the event signature, looks up the user by the `username` custom field on the charge, and sets `User.premium = true` in the database. This page explains how the handler works, which events it processes, and how to configure Stripe to point at your deployment.
+
+<Warning>
+Always verify webhook signatures. The handler uses `stripe.webhooks.constructEvent` with your `STRIPE_WEBHOOK_SECRET` before processing any event. If signature verification fails, the event is rejected. Never skip this step — without it, anyone can forge a payload and grant premium to arbitrary accounts.
+</Warning>
+
+---
+
+## POST `/api/webhook`
+
+Receives Stripe webhook events. The endpoint reads the raw request body as text (required for signature verification) and validates the `Stripe-Signature` header before processing the event.
+
+The handler also exports an `OPTIONS` function that returns CORS headers, allowing Stripe to perform preflight requests if needed.
+
+**Authentication:** Verified by Stripe webhook signature, not by session cookie.
+
+### How signature verification works
+
+```typescript
+// app/api/webhook/route.ts
+const payload = await req.text();
+const sig = req.headers.get("Stripe-Signature");
+
+let event = stripe.webhooks.constructEvent(
+  payload,
+  sig!,
+  process.env.STRIPE_WEBHOOK_SECRET!,
+);
+```
+
+`stripe.webhooks.constructEvent` computes a HMAC-SHA256 signature of the raw body using `STRIPE_WEBHOOK_SECRET` and compares it to the `Stripe-Signature` header. If the signatures do not match or the timestamp is outside the tolerance window, the function throws and the handler returns a `500` error.
+
+---
+
+## Handled events
+
+### `charge.succeeded`
+
+This is the only event the handler acts on. When Stripe fires `charge.succeeded`, the handler:
+
+1. Reads `event.data.object.billing_details.email` to identify the payer.
+2. Reads the `username` field from `event.data.object.custom_fields` — a custom field you must configure on your Stripe payment link or checkout session.
+3. Looks up the user in the database by `username`.
+4. Sets `User.premium = true` for that user.
+
+```typescript
+if (event.type === "charge.succeeded") {
+  const userEmail = event.data.object.billing_details.email;
+
+  const username = payload.data.object.custom_fields.find(
+    (field) => field.key === "username",
+  ).text.value;
+
+  const user = await db.user.findFirst({ where: { username } });
+
+  await db.user.update({
+    where: { id: user.id },
+    data: { premium: true },
+  });
+}
+```
+
+<Note>
+The `username` custom field must be collected during checkout. Configure your Stripe payment link to include a custom text field with the key `username` so the webhook handler can associate the payment with the correct account.
+</Note>
+
+All other event types are acknowledged with a `200` response but no database changes are made.
+
+---
+
+## How premium state maps to the data model
+
+The `premium` field on the `User` model is a simple `Boolean` that defaults to `false`. The webhook is the only place in the codebase that sets it to `true`. There is no expiry logic — once a user is upgraded, the flag remains set until you manually reset it or implement a cancellation handler.
+
+| `User.premium` | Meaning |
+|---|---|
+| `false` | Free tier user |
+| `true` | Premium subscriber (payment confirmed via `charge.succeeded`) |
+
+---
+
+## Environment variable
+
+<ParamField query="STRIPE_WEBHOOK_SECRET" type="string" required>
+  The webhook signing secret from your Stripe dashboard. Found under **Developers → Webhooks → [your endpoint] → Signing secret**. Used by `stripe.webhooks.constructEvent` to verify every incoming request.
+</ParamField>
+
+---
+
+## Stripe client configuration
+
+The `Stripe` client is initialised in `server/stripe.ts` using `STRIPE_API_KEY`:
+
+```typescript
+// server/stripe.ts
+import Stripe from "stripe";
+
+export const stripe = new Stripe(process.env.STRIPE_API_KEY!, {
+  apiVersion: "2024-04-10",
+  typescript: true,
+});
+```
+
+Import this singleton wherever you need to call the Stripe API or verify webhooks — do not instantiate a new client in each file.
+
+---
+
+## Setting up the webhook endpoint
+
+<Steps>
+  <Step title="Deploy your application">
+    The webhook URL must be publicly accessible. Stripe cannot reach `localhost` — use your production URL or a tunnel tool like the Stripe CLI for local testing.
+  </Step>
+  <Step title="Register the endpoint in Stripe">
+    In the Stripe dashboard, go to **Developers → Webhooks → Add endpoint**. Set the URL to:
+    ```
+    https://yourdomain.com/api/webhook
+    ```
+  </Step>
+  <Step title="Select events">
+    Add the `charge.succeeded` event to the endpoint's subscribed events. You can add others for future handling, but only `charge.succeeded` triggers a database update today.
+  </Step>
+  <Step title="Copy the signing secret">
+    After saving the endpoint, Stripe shows the **Signing secret** (starts with `whsec_`). Copy it and set it as `STRIPE_WEBHOOK_SECRET` in your environment.
+  </Step>
+  <Step title="Test with the Stripe CLI">
+    Use the Stripe CLI to forward events to your local server during development:
+    ```bash
+    stripe listen --forward-to localhost:3000/api/webhook
+    ```
+    The CLI prints a temporary webhook secret — use it as `STRIPE_WEBHOOK_SECRET` for local testing.
+  </Step>
+</Steps>
+
+---
+
+## Response format
+
+All responses from the webhook handler follow the same shape:
+
+```json
+{ "status": 200, "ok": true, "message": "Webhook event processed successfully" }
+```
+
+On `charge.succeeded` success:
+
+```json
+{ "status": 200, "ok": true, "message": "User updated to premium successfully" }
+```
+
+On user not found:
+
+```json
+{ "status": "Failed", "error": "User not found" }
+```
+
+On signature verification failure or unexpected error:
+
+```json
+{ "status": 500, "ok": true, "message": "Error processing webhook event" }
+```

@@ -1,0 +1,113 @@
+---
+title: "Styling link buttons on your biolink"
+description: "Control the background color, blur, opacity, shadow, border, and typography of every link button on your linkinbio.at page from a single customization panel."
+keywords: ["buttons", "link buttons", "button style", "button customization", "background blur", "shadow", "border radius", "font", "button templates"]
+---
+
+Every link button on your linkinbio.at page shares a single set of style settings, so changes you make in the **Buttons** customization panel apply globally to all your link buttons at once. You can control the background fill, transparency, blur, drop shadow, border, and the font used for button labels. A live preview button updates as you make changes so you can see the result before saving.
+
+## Templates
+
+The **Templates** section at the top of the Buttons panel shows a set of ready-made button presets. Clicking any template instantly applies its full set of values — background, shadow, border, and font — to the form fields. You can then fine-tune the individual settings before saving.
+
+Templates available out of the box include styles such as:
+- Rounded black with social color detection
+- Flat white with sharp corners
+- Solid blue with a hard shadow
+- Rounded black with a wide diffuse shadow
+- Glass effect with low opacity and blur
+- Semi-transparent blue with blur
+
+<Tip>
+Start with a template that is close to what you want, then use the individual controls below to adjust specific properties.
+</Tip>
+
+## Customization options
+
+<AccordionGroup>
+  <Accordion title="Background">
+    The background group controls the fill behind the button label and icon.
+
+    **Background color**
+    Pick any hex color as the base background fill for all buttons.
+
+    **Background opacity**
+    A slider from 0 to 1 (displayed as a percentage) controls how transparent the background fill is. At 0 the background is fully transparent; at 1 it is fully opaque. Lowering opacity lets your page background show through.
+
+    **Background blur**
+    A slider from 0 to 100 applies a `backdrop-filter: blur` effect to the button background. This creates a frosted-glass look when the button sits over a background image or video. Blur is most visible when opacity is also reduced below 1.
+
+    <Note>
+    Background blur looks best when you have a background image set on your page. If your background is a flat solid color, the blur effect will not be visible.
+    </Note>
+
+    **Detect social media color**
+    When this toggle is on, any button linked to a recognized social media platform automatically overrides the background color with that platform's official brand color — for example, Instagram buttons become purple-pink and YouTube buttons become red. The custom background color you set is used as the fallback for non-social links.
+  </Accordion>
+
+  <Accordion title="Shadow">
+    Shadow settings add a drop shadow underneath each button.
+
+    **Shadow color**
+    Pick the color of the shadow using the color picker.
+
+    **Shadow width / offset**
+    A slider from 0 to 25 pixels controls the shadow spread radius when **Solid shadow** is off, or the shadow offset distance when **Solid shadow** is on.
+
+    **Solid shadow**
+    When this checkbox is enabled, the shadow renders as a hard, offset block shadow (like a CSS `box-shadow` with no blur). When it is off, the shadow is a soft diffuse glow. The label next to the slider changes between "Shadow Width" and "Shadow Offset" to reflect which mode is active.
+  </Accordion>
+
+  <Accordion title="Border">
+    Border settings add a stroke around the outside of each button.
+
+    **Border color**
+    Pick the color of the border stroke.
+
+    **Border width**
+    Select from six preset values: 0 px, 1 px, 2 px, 3 px, 4 px, or 5 px.
+
+    **Border radius**
+    Select from six preset rounding levels on a scale from 0 (perfectly square) to 1 (fully pill-shaped). The picker visually shows the corner shape for each step.
+  </Accordion>
+
+  <Accordion title="Typography">
+    Typography settings control the text label rendered inside each button.
+
+    **Text color**
+    Pick the hex color for the button label text.
+
+    **Font**
+    Select a font from the font picker. The same font options available for your profile title and body text are available here. See [Typography](/features/typography) for the full list of available fonts.
+
+    **Font shadow**
+    A toggle that adds a soft text shadow behind the button label, helping text stand out against complex or image-heavy backgrounds.
+
+    **Hide text**
+    When this toggle is on, the button label text is hidden and only the icon is displayed. This turns all buttons into icon-only buttons. This is useful when you want a compact, visual-first layout.
+
+    <Warning>
+    When **Hide text** is enabled, make sure each link has an icon assigned — otherwise the button will appear empty.
+    </Warning>
+  </Accordion>
+</AccordionGroup>
+
+## How to access button settings
+
+<Steps>
+  <Step title="Open your dashboard">
+    Log in and go to your linkinbio.at dashboard.
+  </Step>
+  <Step title="Navigate to Customize">
+    In the left sidebar, click **Customize**.
+  </Step>
+  <Step title="Select Buttons">
+    Click **Buttons** in the customize menu.
+  </Step>
+  <Step title="Apply a template or customize manually">
+    Either click a template to apply preset values, or use the **Font**, **Background**, **Border**, and **Shadow** tabs to adjust individual settings.
+  </Step>
+  <Step title="Save">
+    Click **Save** to apply your button styles to your public page.
+  </Step>
+</Steps>

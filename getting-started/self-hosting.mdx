@@ -1,0 +1,129 @@
+---
+title: "Self-host linkinbio.at on your own infrastructure"
+description: "Run linkinbio.at on your own server: clone the repo, set environment variables, run Prisma migrations, and start the Next.js dev server."
+keywords: ["self-hosting", "self-host", "open source", "linkinbio.at", "deployment", "pnpm", "PostgreSQL", "Prisma"]
+---
+
+linkinbio.at is open source under the MIT license, so you can run your own instance on any infrastructure you control. This guide walks you through everything you need: installing prerequisites, cloning the repository, wiring up environment variables, migrating your database, and starting the development server.
+
+## Prerequisites
+
+Before you begin, make sure you have the following installed and available:
+
+<CardGroup cols={2}>
+  <Card title="Node.js 18+" icon="node-js">
+    Download from [nodejs.org](https://nodejs.org). The project targets Next.js 14 and requires Node 18 or later.
+  </Card>
+  <Card title="pnpm" icon="box">
+    The project uses pnpm as its package manager. Install it with `npm install -g pnpm`.
+  </Card>
+  <Card title="PostgreSQL database" icon="database">
+    A running PostgreSQL instance. You can use a local install, Docker, or a managed service such as Supabase, Neon, or Railway.
+  </Card>
+  <Card title="Stripe account" icon="credit-card">
+    A [Stripe](https://stripe.com) account for payment and premium subscription handling. You'll need your API keys and a configured webhook endpoint.
+  </Card>
+</CardGroup>
+
+## Steps
+
+<Steps>
+  <Step title="Clone the repository">
+    Clone the linkinbio.at repository from GitHub and enter the project directory:
+
+    ```bash
+    git clone https://github.com/kars1996/linkinbio.at.git
+    cd linkinbio.at
+    ```
+  </Step>
+
+  <Step title="Install dependencies">
+    Install all project dependencies using pnpm. The `postinstall` script runs `prisma generate` automatically, so the Prisma client is ready after install:
+
+    <CodeGroup>
+
+    ```bash pnpm
+    pnpm install
+    ```
+
+    ```bash npm
+    npm install
+    ```
+
+    </CodeGroup>
+  </Step>
+
+  <Step title="Configure environment variables">
+    Copy the example environment file and fill in your values:
+
+    ```bash
+    cp .env.example .env
+    ```
+
+    Open `.env` in your editor. The file contains these variables:
+
+    ```bash .env
+    NEXT_PUBLIC_BASE_URL=
+    DATABASE_URL=
+    SECRET_KEY=
+    STRIPE_API_KEY=
+    STRIPE_API_SECRET=
+    STRIPE_WEBHOOK_SECRET=
+    ```
+
+    | Variable | Description |
+    |---|---|
+    | `NEXT_PUBLIC_BASE_URL` | The full base URL where your instance is reachable, e.g. `http://localhost:3000` in development or `https://yourdomain.com` in production. |
+    | `DATABASE_URL` | PostgreSQL connection string, e.g. `postgresql://user:password@localhost:5432/linkinbio`. |
+    | `SECRET_KEY` | A long, random string used for signing sessions and tokens. Generate one with `openssl rand -base64 32`. |
+    | `STRIPE_API_KEY` | Your Stripe publishable key (`pk_test_...` or `pk_live_...`). |
+    | `STRIPE_API_SECRET` | Your Stripe secret key (`sk_test_...` or `sk_live_...`). |
+    | `STRIPE_WEBHOOK_SECRET` | The signing secret for your Stripe webhook endpoint (`whsec_...`). |
+
+    <Warning>
+      Never commit your `.env` file or share your `SECRET_KEY`, `STRIPE_API_SECRET`, or `STRIPE_WEBHOOK_SECRET` values. Anyone who obtains these can sign arbitrary sessions or make authenticated Stripe API calls on your behalf. Add `.env` to your `.gitignore` before your first commit.
+    </Warning>
+  </Step>
+
+  <Step title="Run database migrations">
+    Apply the Prisma migrations to set up your PostgreSQL schema:
+
+    ```bash
+    npx prisma migrate deploy
+    ```
+
+    This creates all required tables — users, links, views, clicks, profiles, and more — based on the schema defined in `prisma/schema.prisma`.
+
+    <Tip>
+      In development you can also use `npx prisma migrate dev` to apply migrations and keep your local schema in sync as you make changes.
+    </Tip>
+  </Step>
+
+  <Step title="Start the development server">
+    Start the Next.js development server:
+
+    ```bash
+    pnpm dev
+    ```
+
+    Your local instance of linkinbio.at is now running at [http://localhost:3000](http://localhost:3000).
+
+    To build and run a production-optimised server instead:
+
+    ```bash
+    pnpm build && pnpm start
+    ```
+  </Step>
+</Steps>
+
+## Next steps
+
+With your instance running locally, you can:
+
+- **Create your first account** by visiting `http://localhost:3000` and signing up.
+- **Explore the source** — the app is a Next.js 14 project with a Prisma + PostgreSQL backend, Stripe payments, and NextAuth for authentication.
+- **Deploy to production** — the project is configured for Vercel out of the box, but you can deploy to any platform that supports Node.js.
+
+<Note>
+  For a full list of customization options available once you're running, see the [Features](/features/layouts) section or read about [biolink pages](/concepts/biolink-page) and [analytics](/concepts/analytics).
+</Note>

@@ -1,0 +1,109 @@
+---
+title: "Understanding your linkinbio.at analytics dashboard"
+description: "Learn what metrics linkinbio.at tracks — page views, link clicks, CTR, top links by clicks, and geographic breakdown — and how each figure is calculated."
+keywords: ["analytics", "dashboard", "views", "clicks", "CTR", "click-through rate", "geography", "top links", "linkinbio.at"]
+---
+
+linkinbio.at automatically tracks every view of your biolink page and every click on your links, then surfaces that data in a dedicated analytics dashboard. This page explains each metric the dashboard reports, how it is calculated, and what you can learn from it. No configuration is required — tracking starts the moment your page goes live.
+
+## Accessing the dashboard
+
+Open your analytics by navigating to **Dashboard** (the default view after you log in). You'll see three summary stat cards at the top followed by detailed breakdowns below.
+
+## Summary metrics
+
+The three top-level stat cards each show the **current period** value.
+
+<CardGroup cols={3}>
+  <Card title="Views" icon="eye">
+    The total number of times your biolink page has been loaded. Each page load by a visitor counts as one view, recorded with the visitor's country and timestamp.
+  </Card>
+  <Card title="Clicks" icon="cursor-arrow-rays">
+    The total number of link clicks across all your website links and platform links combined.
+  </Card>
+  <Card title="CTR" icon="percent">
+    Click-through rate: the percentage of page views that resulted in at least one link click. Calculated as `(clicks / views) × 100`, capped at 100%.
+  </Card>
+</CardGroup>
+
+### How CTR is calculated
+
+The CTR formula used by linkinbio.at is:
+
+```
+CTR = min((totalClicks / totalViews) × 100, 100)
+```
+
+If your page has had zero views, CTR is shown as `0%` to avoid a division-by-zero result. The cap at 100% prevents values above 100% in cases where a single visitor clicks multiple links in one session.
+
+<Info>
+  A CTR above 50% means that on average, more than half of everyone who visits your page clicks at least one link — this is considered a strong result for a link-in-bio page.
+</Info>
+
+## Top links by clicks
+
+Below the summary cards, the **Top Links by Clicks** panel shows all your links ranked from most-clicked to least-clicked. Each row displays:
+
+- The **full URL** of the link (or the constructed social profile URL for platform links).
+- The **total click count** for that link.
+
+This ranking combines both website links and platform links into a single sorted list, so you can see at a glance which destinations your audience cares about most.
+
+<Tip>
+  Use the top-links list to guide your content strategy. If a particular link is getting significantly more clicks than others, consider making it a [featured link](/concepts/links#featuring-a-link) to amplify it further.
+</Tip>
+
+## Geography
+
+The **Geography** panel shows a breakdown of your page views by country. For each country from which at least one visitor has arrived, you can see the view count attributed to that country.
+
+Country data is derived from the IP address recorded at the time of each page view. The data structure behind this panel looks like:
+
+```typescript
+data: {
+  country: string;
+  views: number;
+}[]
+```
+
+<Info>
+  Views where the country could not be determined (for example, from visitors using certain VPN configurations) are not included in the geography breakdown.
+</Info>
+
+## The full Analytics data shape
+
+For reference, here is the complete structure returned by the analytics backend:
+
+```typescript
+interface Analytics {
+  views: {
+    current: number;   // total page views
+    previous: number;  // previous period (for trend comparison)
+  };
+  clicks: {
+    current: number;   // total link clicks
+    previous: number;
+  };
+  ctr: {
+    current: number;   // click-through rate, 0–100
+    previous: number;
+  };
+  popularLinks: {
+    id: string;
+    url?: string;      // full destination URL
+    clicks: number;    // click count for this link
+  }[];
+  data: {
+    country: string;   // ISO country name
+    views: number;     // views from this country
+  }[];
+}
+```
+
+## What the previous period values are used for
+
+Each metric — views, clicks, and CTR — carries both a `current` and a `previous` value. The dashboard uses these to display trend indicators next to each stat card, so you can see at a glance whether a metric is growing, shrinking, or staying flat compared to the prior period.
+
+<Note>
+  Period-based filtering (e.g., last 7 days vs. last 30 days) is on the linkinbio.at roadmap. Currently, `current` and `previous` both reflect cumulative totals — trend comparison will become more granular as time-windowed analytics are introduced.
+</Note>

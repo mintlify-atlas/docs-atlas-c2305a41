@@ -1,0 +1,157 @@
+---
+title: "Environment variables reference"
+description: "All environment variables required by linkinbio.at: database URL, Stripe keys, auth secrets, and the public base URL — with accepted values and where to find each."
+---
+
+linkinbio.at reads configuration exclusively from environment variables — there are no hardcoded secrets in the codebase. Before you can run the development server or deploy to production, you must supply values for all required variables. Copy `.env.example` to `.env.local` as your starting point and fill in each value. This page documents every variable, what it controls, and where to obtain it.
+
+<Note>
+Variables prefixed with `NEXT_PUBLIC_` are embedded into the client-side JavaScript bundle at build time and are visible to anyone who inspects the page source. All other variables are server-only and never sent to the browser.
+</Note>
+
+---
+
+## Application
+
+<ParamField query="NEXT_PUBLIC_BASE_URL" type="string" required>
+  The fully-qualified public URL of your deployment, including the protocol and without a trailing slash.
+
+  ```
+  NEXT_PUBLIC_BASE_URL=https://yourdomain.com
+  ```
+
+  Used to construct absolute URLs in metadata, sitemaps, and open-graph tags. During local development, set this to `http://localhost:3000`.
+</ParamField>
+
+---
+
+## Database
+
+<ParamField query="DATABASE_URL" type="string" required>
+  A PostgreSQL connection string in the format Prisma expects.
+
+  ```
+  DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/DATABASE?schema=public
+  ```
+
+  Prisma reads this value directly from `prisma/schema.prisma` via `env("DATABASE_URL")`. You can use any PostgreSQL provider — see the [Deployment guide](/developer/deployment) for recommended managed options.
+</ParamField>
+
+---
+
+## Authentication
+
+<ParamField query="SECRET_KEY" type="string" required>
+  A random secret used for signing tokens and other cryptographic operations internal to the application.
+
+  ```
+  SECRET_KEY=a-long-random-string-at-least-32-characters
+  ```
+
+  Generate a suitable value with:
+  ```bash
+  openssl rand -base64 32
+  ```
+</ParamField>
+
+<ParamField query="NEXTAUTH_SECRET" type="string" required>
+  The secret used by NextAuth v5 to sign and verify session tokens. Defined in `auth.config.ts` as `process.env.NEXTAUTH_SECRET`.
+
+  ```
+  NEXTAUTH_SECRET=another-long-random-string
+  ```
+
+  In production on Vercel, this is set automatically if you use the NextAuth integration. For self-hosting, generate it with `openssl rand -base64 32`.
+</ParamField>
+
+<ParamField query="GOOGLE_CLIENT_ID" type="string">
+  The OAuth 2.0 client ID from the Google Cloud Console. Required only if you want to enable Google sign-in.
+
+  ```
+  GOOGLE_CLIENT_ID=123456789-abc.apps.googleusercontent.com
+  ```
+
+  Create credentials at [console.cloud.google.com](https://console.cloud.google.com) under **APIs & Services → Credentials → Create Credentials → OAuth client ID**. Set the authorised redirect URI to `https://yourdomain.com/api/auth/callback/google`.
+</ParamField>
+
+<ParamField query="GOOGLE_CLIENT_SECRET" type="string">
+  The OAuth 2.0 client secret paired with `GOOGLE_CLIENT_ID`. Required alongside `GOOGLE_CLIENT_ID`.
+
+  ```
+  GOOGLE_CLIENT_SECRET=GOCSPX-...
+  ```
+</ParamField>
+
+---
+
+## Stripe
+
+<ParamField query="STRIPE_API_KEY" type="string" required>
+  Your Stripe **publishable** key (starts with `pk_live_` in production or `pk_test_` in test mode).
+
+  ```
+  STRIPE_API_KEY=pk_live_...
+  ```
+
+  <Warning>
+  Despite the name, this is the publishable key used to initialise the Stripe SDK in `server/stripe.ts`. Do not confuse it with the secret key — but note that it is used server-side only in this codebase.
+  </Warning>
+
+  Found in the Stripe dashboard under **Developers → API keys**.
+</ParamField>
+
+<ParamField query="STRIPE_API_SECRET" type="string" required>
+  Your Stripe **secret** key (starts with `sk_live_` in production or `sk_test_` in test mode).
+
+  ```
+  STRIPE_API_SECRET=sk_live_...
+  ```
+
+  Never expose this value to the browser. Found alongside `STRIPE_API_KEY` in **Developers → API keys**.
+</ParamField>
+
+<ParamField query="STRIPE_WEBHOOK_SECRET" type="string" required>
+  The signing secret for your Stripe webhook endpoint (starts with `whsec_`).
+
+  ```
+  STRIPE_WEBHOOK_SECRET=whsec_...
+  ```
+
+  Found in the Stripe dashboard under **Developers → Webhooks → [your endpoint] → Signing secret**. During local development, the Stripe CLI generates a temporary signing secret — use that value when testing locally.
+
+  See the [Stripe webhook integration guide](/developer/api/webhooks) for full setup instructions.
+</ParamField>
+
+---
+
+## Quick-start checklist
+
+The following table summarises every variable so you can track your setup at a glance:
+
+| Variable | Required | Server-only | Purpose |
+|---|---|---|---|
+| `NEXT_PUBLIC_BASE_URL` | Yes | No | Public deployment URL |
+| `DATABASE_URL` | Yes | Yes | PostgreSQL connection string |
+| `SECRET_KEY` | Yes | Yes | Internal token signing |
+| `NEXTAUTH_SECRET` | Yes | Yes | NextAuth session signing |
+| `GOOGLE_CLIENT_ID` | Optional | Yes | Google OAuth sign-in |
+| `GOOGLE_CLIENT_SECRET` | Optional | Yes | Google OAuth sign-in |
+| `STRIPE_API_KEY` | Yes | Yes | Stripe SDK initialisation |
+| `STRIPE_API_SECRET` | Yes | Yes | Stripe API calls |
+| `STRIPE_WEBHOOK_SECRET` | Yes | Yes | Webhook signature verification |
+
+---
+
+## Local development setup
+
+```bash
+# Copy the example file
+cp .env.example .env.local
+
+# Fill in your values, then start the dev server
+pnpm dev
+```
+
+<Tip>
+Use a Stripe test mode key pair (`pk_test_` / `sk_test_`) and the Stripe CLI webhook forwarder during development so you never touch live payment data.
+</Tip>

@@ -1,0 +1,132 @@
+---
+title: "linkinbio.at project structure"
+description: "A map of the linkinbio.at codebase: Next.js App Router route groups, server utilities, Prisma integration, and the component library layout."
+---
+
+linkinbio.at is built on Next.js 14 with the App Router, TypeScript, Prisma (PostgreSQL), Stripe, and NextAuth v5. The repository separates concerns across four top-level directories — `app/`, `components/`, `server/`, and `prisma/` — so you can locate any feature quickly whether you are fixing a bug, adding a new API route, or customizing the UI. This page walks through every major directory and explains its purpose.
+
+## Directory tree
+
+```
+linkinbio.at/
+├── app/
+│   ├── (auth)/            — sign-in and sign-up pages
+│   ├── (biolink)/         — public /:username biolink pages
+│   ├── (dashboard)/       — authenticated dashboard
+│   ├── (landing)/         — marketing landing page
+│   ├── api/               — Next.js Route Handlers
+│   │   ├── account/       — email, password, username PATCH routes
+│   │   ├── analytics/     — view and click tracking POST routes
+│   │   ├── auth/          — NextAuth […nextauth] handler
+│   │   ├── biolink/       — public GET /api/biolink/[username]
+│   │   ├── manage/        — authenticated appearance & link PATCH routes
+│   │   └── webhook/       — Stripe webhook POST handler
+│   ├── favicon.ico
+│   ├── globals.css
+│   ├── layout.tsx         — root layout (fonts, providers)
+│   ├── robots.ts
+│   └── sitemap.ts
+├── components/
+│   ├── biolink/           — public biolink rendering components
+│   ├── dashboard/         — dashboard UI (sidebar, panels, forms)
+│   └── ui/                — shadcn/ui primitives
+├── hooks/                 — custom React hooks
+├── lib/
+│   ├── constants/         — platform list, default values
+│   ├── functions/         — auth helpers (getCurrentUser, hashPassword)
+│   ├── types.ts           — shared TypeScript types (Biolink, Link, etc.)
+│   └── utils/             — enum mappings, URL validation, getters
+├── prisma/
+│   └── schema.prisma      — Prisma data model
+├── server/
+│   ├── actions/           — server-side data fetching functions
+│   ├── utils/             — construct-biolink.ts, construct-link.ts
+│   ├── db.ts              — Prisma client singleton
+│   └── stripe.ts          — Stripe client initialisation
+├── auth.config.ts         — NextAuth providers (Credentials + Google)
+├── middleware.ts          — route protection middleware
+├── next.config.mjs
+├── tailwind.config.ts
+└── tsconfig.json
+```
+
+## Route groups (`app/`)
+
+Next.js App Router uses parenthesised folders as route groups — they affect layout nesting but not the URL path.
+
+<CardGroup cols={2}>
+  <Card title="(auth)" icon="lock">
+    Contains the sign-in and sign-up pages. These are publicly accessible and share a minimal layout without the dashboard shell.
+  </Card>
+  <Card title="(biolink)" icon="link">
+    Renders the public `/:username` biolink page. Anyone can visit this route without authentication to view a user's page.
+  </Card>
+  <Card title="(dashboard)" icon="gauge">
+    The authenticated dashboard where users manage their links, appearance, analytics, and account settings. Protected by the middleware.
+  </Card>
+  <Card title="(landing)" icon="house">
+    The marketing landing page served at `/`. Shares no layout with the dashboard, keeping the bundle separate.
+  </Card>
+</CardGroup>
+
+## API routes (`app/api/`)
+
+All API routes follow the Next.js Route Handler convention. Each subdirectory contains a `route.ts` file exporting named HTTP method functions.
+
+| Route prefix | Purpose |
+|---|---|
+| `/api/account/` | PATCH handlers for email, password, and username — all require a valid session |
+| `/api/analytics/` | POST handlers that record page views and link clicks from the public biolink page |
+| `/api/auth/` | NextAuth catch-all handler (`[...nextauth]`) |
+| `/api/biolink/[username]` | Public GET endpoint that returns the full rendered biolink object |
+| `/api/manage/` | PATCH handlers for all appearance settings (background, buttons, effects, icons, layout, typography, widgets) and link CRUD |
+| `/api/webhook/` | Stripe webhook receiver; verifies signature and upgrades user to premium on `charge.succeeded` |
+
+## Components (`components/`)
+
+<CardGroup cols={3}>
+  <Card title="biolink/" icon="eye">
+    Components that render the public-facing biolink page: layout variants, link buttons, social icon rows, widget embeds (Spotify, YouTube, SoundCloud), and background effects.
+  </Card>
+  <Card title="dashboard/" icon="sliders">
+    Dashboard-specific components: the sidebar navigation, customisation panels, link editor forms, analytics charts (powered by Recharts), and the image upload flow.
+  </Card>
+  <Card title="ui/" icon="puzzle">
+    shadcn/ui primitives built on Radix UI: Button, Dialog, Select, Slider, Switch, Tabs, and other accessible building blocks used throughout the app.
+  </Card>
+</CardGroup>
+
+## Server layer (`server/`)
+
+The `server/` directory is intentionally kept free of React imports so every file can safely run in Node.js server context.
+
+<CardGroup cols={2}>
+  <Card title="db.ts" icon="database">
+    Exports a singleton `db` instance of `PrismaClient`. Import this everywhere you need database access instead of creating a new client.
+  </Card>
+  <Card title="stripe.ts" icon="credit-card">
+    Exports a configured `Stripe` instance using `STRIPE_API_KEY` and API version `2024-04-10`. Import this in any route that needs to call the Stripe API or verify webhooks.
+  </Card>
+  <Card title="actions/" icon="bolt">
+    Server Actions and server-side data fetching functions: `get-analytics.ts`, `get-biolink.ts`, `get-geo-data.ts`, `scrape-metadata.ts`. These are called directly from React Server Components or other actions.
+  </Card>
+  <Card title="utils/" icon="wrench">
+    Pure transformation utilities. `construct-biolink.ts` assembles the full `Biolink` object from a Prisma user record. `construct-link.ts` maps database link rows to typed `WebsiteLink` / `PlatformLink` objects and builds platform URLs.
+  </Card>
+</CardGroup>
+
+## Prisma schema (`prisma/`)
+
+`prisma/schema.prisma` defines the PostgreSQL data model. The schema uses a single `datasource` block pointing at `DATABASE_URL`. The `postinstall` script in `package.json` runs `prisma generate` automatically after `npm install` so the generated client stays in sync with the schema.
+
+See the [Database schema reference](/developer/database-schema) for full model documentation.
+
+## Key configuration files
+
+| File | Purpose |
+|---|---|
+| `auth.config.ts` | NextAuth provider configuration (Credentials and Google OAuth). The `secret` field reads `NEXTAUTH_SECRET`. |
+| `middleware.ts` | Protects dashboard routes by checking for a valid NextAuth session. |
+| `next.config.mjs` | Next.js configuration including image remote patterns. |
+| `tailwind.config.ts` | Tailwind configuration with the `tailwindcss-animate` plugin and custom font variables. |
+| `components.json` | shadcn/ui CLI configuration — defines the component path aliases and style settings. |

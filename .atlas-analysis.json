@@ -1,0 +1,97 @@
+{
+  "projectType": "saas",
+  "projectName": "linkinbio.at",
+  "projectDescription": "A modern, highly customizable link-in-bio platform with rich visual effects, analytics, and premium features.",
+  "theme": "almond",
+  "primaryColor": "#6366f1",
+  "lightColor": "#a5b4fc",
+  "darkColor": "#4338ca",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Getting Started",
+        "groups": [
+          {
+            "group": "Introduction",
+            "pages": ["introduction", "getting-started/quickstart", "getting-started/self-hosting"]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": ["concepts/biolink-page", "concepts/links", "concepts/analytics"]
+          }
+        ]
+      },
+      {
+        "tab": "Features",
+        "groups": [
+          {
+            "group": "Customization",
+            "pages": [
+              "features/layouts",
+              "features/background",
+              "features/buttons",
+              "features/typography"
+            ]
+          },
+          {
+            "group": "Visual Effects",
+            "pages": ["features/effects", "features/icons"]
+          },
+          {
+            "group": "Widgets",
+            "pages": ["features/widgets"]
+          },
+          {
+            "group": "Account & Billing",
+            "pages": ["features/account-settings", "features/premium"]
+          }
+        ]
+      },
+      {
+        "tab": "Developer Guide",
+        "groups": [
+          {
+            "group": "Architecture",
+            "pages": ["developer/project-structure", "developer/database-schema"]
+          },
+          {
+            "group": "API Reference",
+            "pages": [
+              "developer/api/analytics",
+              "developer/api/biolink",
+              "developer/api/account",
+              "developer/api/webhooks"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": ["developer/environment-variables", "developer/deployment"]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Multiple customizable page layouts (Standard, Professional, Glassmorphism, WithCover, Bold, Modern)",
+    "Weather and particle visual effects (thunder, rain, snow, lightning bugs, cash, rose petals)",
+    "Text animations (sparkles, typewriter, shimmer, glitch, flicker, shake, cherry blossoms)",
+    "Embedded media widgets (YouTube, Spotify, SoundCloud)",
+    "Click and view analytics with geography breakdown and CTR tracking",
+    "Fully customizable buttons (color, border, shadow, font, blur/opacity)",
+    "Platform and website link management with drag-and-drop ordering",
+    "Stripe-powered premium subscription tier",
+    "Google OAuth and credentials-based authentication",
+    "MP4 and GIF background video support"
+  ],
+  "publicApiSurface": [
+    "GET /api/biolink/[username] — fetch public biolink data for a user",
+    "GET /api/analytics/views — retrieve page view analytics",
+    "GET /api/analytics/clicks — retrieve link click analytics",
+    "POST /api/account — account management operations",
+    "POST /api/manage — link and profile management",
+    "POST /api/webhook — Stripe webhook handler",
+    "getBiolink(username?) — server action to fetch biolink data",
+    "getAnalytics() — server action to fetch analytics data",
+    "constructBiolink(user) — utility to build the full biolink object from DB data"
+  ]
+}

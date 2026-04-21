@@ -1,0 +1,471 @@
+---
+title: "Database schema reference"
+description: "Complete field-by-field reference for every Prisma model in linkinbio.at, grouped by domain: user identity, links, appearance, widgets, and analytics."
+---
+
+linkinbio.at uses PostgreSQL as its database, accessed through Prisma ORM. The schema lives in `prisma/schema.prisma` and is the single source of truth for every table the application reads from and writes to. This page documents every model and enum, grouped into logical categories, so you know exactly which fields are available when writing queries or extending the data model.
+
+<Note>
+Run `npx prisma migrate dev` during development and `npx prisma migrate deploy` in production to apply schema changes. The `postinstall` script automatically runs `prisma generate` so the client stays in sync after installs.
+</Note>
+
+## Enums
+
+### `Layout`
+
+Controls the visual layout variant of a user's biolink page.
+
+```prisma
+enum Layout {
+  Standard
+  Professional
+  Glassmorphism
+  WithCover
+  Bold
+  Modern
+}
+```
+
+### `ContentType`
+
+Specifies what kind of Spotify content is embedded in the widget.
+
+```prisma
+enum ContentType {
+  Playlist
+  Album
+  Track
+}
+```
+
+---
+
+## User identity
+
+### `User`
+
+The central model. Every other model relates back to `User` via a foreign key with cascade deletion.
+
+<ResponseField name="id" type="String" required>
+  CUID primary key. Auto-generated on creation.
+</ResponseField>
+
+<ResponseField name="username" type="String" required>
+  Unique URL slug that forms the public biolink URL (e.g., `linkinbio.at/yourusername`). Always stored in lowercase.
+</ResponseField>
+
+<ResponseField name="lastUpdatedUsername" type="DateTime">
+  Tracks when the username was last changed. Used to enforce a change cooldown (mapped to `last_updated_username`).
+</ResponseField>
+
+<ResponseField name="email" type="String">
+  Unique email address. Optional — users can sign up with credentials only.
+</ResponseField>
+
+<ResponseField name="emailVerified" type="DateTime">
+  Set when the user verifies their email address (mapped to `email_verified`).
+</ResponseField>
+
+<ResponseField name="password" type="String" required>
+  bcrypt-hashed password string.
+</ResponseField>
+
+<ResponseField name="name" type="String">
+  Display name (separate from `title` which is shown on the biolink page).
+</ResponseField>
+
+<ResponseField name="bio" type="String">
+  Short biography shown on the public biolink page.
+</ResponseField>
+
+<ResponseField name="title" type="String">
+  Headline or job title displayed below the profile image.
+</ResponseField>
+
+<ResponseField name="image" type="String">
+  URL to the user's profile image.
+</ResponseField>
+
+<ResponseField name="occupation" type="String">
+  Occupation label shown on the biolink page.
+</ResponseField>
+
+<ResponseField name="location" type="String">
+  Location label shown on the biolink page.
+</ResponseField>
+
+<ResponseField name="verified" type="Boolean" required>
+  Whether the account has a verified badge. Defaults to `false`.
+</ResponseField>
+
+<ResponseField name="premium" type="Boolean" required>
+  Whether the user has an active premium subscription. Set to `true` by the Stripe webhook on `charge.succeeded`. Defaults to `false`.
+</ResponseField>
+
+<ResponseField name="createdAt" type="DateTime" required>
+  Account creation timestamp (mapped to `created_at`).
+</ResponseField>
+
+<ResponseField name="updatedAt" type="DateTime" required>
+  Auto-updated on every write (mapped to `updated_at`).
+</ResponseField>
+
+---
+
+## Links
+
+### `WebsiteLink`
+
+A custom URL link added by the user. Rendered as a button on the biolink page.
+
+<ResponseField name="id" type="String" required>
+  CUID primary key.
+</ResponseField>
+
+<ResponseField name="userId" type="String" required>
+  Foreign key referencing `User.id`. Cascade deletes on user deletion (mapped to `user_id`).
+</ResponseField>
+
+<ResponseField name="url" type="String" required>
+  The destination URL. Validated before saving.
+</ResponseField>
+
+<ResponseField name="title" type="String" required>
+  Button label text. Auto-populated by metadata scraping when a URL is first added.
+</ResponseField>
+
+<ResponseField name="featured" type="Boolean" required>
+  When `true`, the link is visually highlighted on the biolink page. Defaults to `false`.
+</ResponseField>
+
+<ResponseField name="archived" type="Boolean" required>
+  When `true`, the link is hidden from the public page but not deleted. Defaults to `false`.
+</ResponseField>
+
+<ResponseField name="order" type="Int" required>
+  Display order position. Combined with `userId` as a unique constraint.
+</ResponseField>
+
+<ResponseField name="imageUrl" type="String">
+  Optional preview image URL scraped from the destination page (mapped to `image_url`).
+</ResponseField>
+
+<ResponseField name="iconName" type="String">
+  Optional icon identifier for the link button (mapped to `icon_name`).
+</ResponseField>
+
+### `PlatformLink`
+
+A social platform link (Twitter, Instagram, GitHub, etc.) identified by provider name and username.
+
+<ResponseField name="id" type="String" required>
+  CUID primary key.
+</ResponseField>
+
+<ResponseField name="userId" type="String" required>
+  Foreign key referencing `User.id` (mapped to `user_id`).
+</ResponseField>
+
+<ResponseField name="provider" type="String" required>
+  Platform name as defined in `lib/constants/platforms.ts` (e.g., `"Twitter"`, `"GitHub"`).
+</ResponseField>
+
+<ResponseField name="username" type="String" required>
+  The user's handle on that platform. Combined with the platform's `baseURL` to construct the full link.
+</ResponseField>
+
+<ResponseField name="archived" type="Boolean" required>
+  When `true`, the link is hidden from the public page. Defaults to `false`.
+</ResponseField>
+
+<ResponseField name="order" type="Int" required>
+  Display order position. Combined with `userId` as a unique constraint.
+</ResponseField>
+
+---
+
+## Appearance
+
+### `Background`
+
+Stores the page background configuration for a user. One-to-one with `User`.
+
+<ResponseField name="color" type="String">
+  Solid background colour as a hex or CSS colour string.
+</ResponseField>
+
+<ResponseField name="url" type="String">
+  Background video or image URL.
+</ResponseField>
+
+<ResponseField name="gradientStartColor" type="String">
+  Start colour of the CSS gradient (mapped to `gradient_start_color`).
+</ResponseField>
+
+<ResponseField name="gradientEndColor" type="String">
+  End colour of the CSS gradient (mapped to `gradient_end_color`).
+</ResponseField>
+
+<ResponseField name="gradientAngle" type="Int">
+  Angle of the gradient in degrees (mapped to `gradient_angle`).
+</ResponseField>
+
+<ResponseField name="gradientEnabled" type="Boolean" required>
+  Whether the gradient is active. Defaults to `false` (mapped to `gradient_enabled`).
+</ResponseField>
+
+### `Buttons`
+
+Controls the visual style of website link buttons. One-to-one with `User`.
+
+<ResponseField name="backgroundColor" type="String">
+  Button background colour (mapped to `background_color`).
+</ResponseField>
+
+<ResponseField name="backgroundBlur" type="Float">
+  Backdrop blur amount in pixels (mapped to `background_blur`).
+</ResponseField>
+
+<ResponseField name="backgroundOpacity" type="Float">
+  Background opacity from `0.0` to `1.0` (mapped to `background_opacity`).
+</ResponseField>
+
+<ResponseField name="backgroundSocialColor" type="Boolean">
+  When `true`, uses the platform's brand colour as the button background (mapped to `background_social_color`).
+</ResponseField>
+
+<ResponseField name="shadowSolid" type="Boolean">
+  Enables a solid drop shadow (mapped to `shadow_solid`).
+</ResponseField>
+
+<ResponseField name="shadowSpreadRadius" type="Int">
+  Shadow spread radius in pixels (mapped to `shadow_spread_radius`).
+</ResponseField>
+
+<ResponseField name="shadowColor" type="String">
+  Shadow colour (mapped to `shadow_color`).
+</ResponseField>
+
+<ResponseField name="borderRadius" type="Int">
+  Border radius in pixels (mapped to `border_radius`).
+</ResponseField>
+
+<ResponseField name="borderWidth" type="Int">
+  Border width in pixels (mapped to `border_width`).
+</ResponseField>
+
+<ResponseField name="borderColor" type="String">
+  Border colour (mapped to `border_color`).
+</ResponseField>
+
+<ResponseField name="fontColor" type="String">
+  Button text colour (mapped to `font_color`).
+</ResponseField>
+
+<ResponseField name="fontShadow" type="Boolean">
+  Adds a text shadow to the button label (mapped to `font_shadow`).
+</ResponseField>
+
+<ResponseField name="fontFamily" type="String">
+  Button font family name (mapped to `font_family`).
+</ResponseField>
+
+<ResponseField name="textHidden" type="Boolean">
+  When `true`, hides the button label text (mapped to `text_hidden`).
+</ResponseField>
+
+### `Profile`
+
+Typography and layout settings for the profile section. One-to-one with `User`.
+
+<ResponseField name="titleFont" type="String">
+  Font family for the user's title/headline (mapped to `title_font`).
+</ResponseField>
+
+<ResponseField name="titleColor" type="String">
+  Colour of the title text (mapped to `title_color`).
+</ResponseField>
+
+<ResponseField name="textColor" type="String">
+  Colour of body text (bio, occupation, location) (mapped to `text_color`).
+</ResponseField>
+
+<ResponseField name="textFont" type="String">
+  Font family for body text (mapped to `text_font`).
+</ResponseField>
+
+<ResponseField name="hideUsername" type="Boolean">
+  When `true`, the `@username` handle is hidden on the public page (mapped to `hide_username`).
+</ResponseField>
+
+<ResponseField name="imageRadius" type="Int">
+  Border radius of the profile image in pixels (mapped to `image_radius`).
+</ResponseField>
+
+<ResponseField name="layout" type="Layout">
+  Page layout variant. Defaults to `Standard`. See the `Layout` enum above.
+</ResponseField>
+
+### `Icons`
+
+Style settings for social platform icons. One-to-one with `User`.
+
+<ResponseField name="shadow" type="Boolean">
+  Adds a drop shadow to icons.
+</ResponseField>
+
+<ResponseField name="style" type="String">
+  Icon visual style (e.g., filled, outline).
+</ResponseField>
+
+<ResponseField name="color" type="String">
+  Icon colour override.
+</ResponseField>
+
+<ResponseField name="size" type="String">
+  Icon size: `"small"`, `"medium"`, or `"large"`.
+</ResponseField>
+
+<ResponseField name="borderRadius" type="String">
+  Background container radius: `"none"`, `"sm"`, `"md"`, `"lg"`, or `"full"`.
+</ResponseField>
+
+<ResponseField name="position" type="String">
+  Where the icon row appears relative to the links: `"top"` (default) or `"bottom"`.
+</ResponseField>
+
+### `Effect`
+
+Visual effects for the title and page background. One-to-one with `User`. Stored in the `visuals` table.
+
+<ResponseField name="titleEffect" type="String">
+  Title animation effect name (e.g., typewriter). Maps to the `TitleEffect` enum in `lib/types.ts` (mapped to `title_effect`).
+</ResponseField>
+
+<ResponseField name="backgroundEffect" type="String">
+  Background weather particle effect name. Maps to the `BackgroundEffect` enum in `lib/types.ts` (mapped to `background_weather`).
+</ResponseField>
+
+---
+
+## Widgets
+
+### `Spotify`
+
+Embeds a Spotify player on the biolink page. One-to-one with `User`.
+
+<ResponseField name="contentId" type="String" required>
+  The Spotify content identifier (track ID, album ID, or playlist ID) (mapped to `content_id`).
+</ResponseField>
+
+<ResponseField name="type" type="ContentType" required>
+  The type of content: `Playlist`, `Album`, or `Track`.
+</ResponseField>
+
+<ResponseField name="darkBackground" type="Boolean" required>
+  Uses the dark Spotify embed theme. Defaults to `false` (mapped to `dark_background`).
+</ResponseField>
+
+<ResponseField name="compactLayout" type="Boolean" required>
+  Uses the compact Spotify embed layout. Defaults to `false` (mapped to `compact_layout`).
+</ResponseField>
+
+<ResponseField name="enabled" type="Boolean" required>
+  Whether the widget is shown on the public page. Defaults to `true`.
+</ResponseField>
+
+### `Youtube`
+
+Embeds a YouTube video on the biolink page. One-to-one with `User`.
+
+<ResponseField name="videoId" type="String" required>
+  The YouTube video ID (the `v=` parameter value) (mapped to `video_id`).
+</ResponseField>
+
+<ResponseField name="enabled" type="Boolean" required>
+  Whether the widget is shown on the public page. Defaults to `true`.
+</ResponseField>
+
+### `Soundcloud`
+
+Embeds a SoundCloud track on the biolink page. One-to-one with `User`.
+
+<ResponseField name="trackId" type="String" required>
+  The SoundCloud track ID used in the embed URL (mapped to `track_id`).
+</ResponseField>
+
+<ResponseField name="enabled" type="Boolean" required>
+  Whether the widget is shown on the public page. Defaults to `true`.
+</ResponseField>
+
+---
+
+## Analytics
+
+### `UserView`
+
+Records a single page view of a user's biolink. Deduplicated per IP address per day.
+
+<ResponseField name="id" type="String" required>
+  CUID primary key.
+</ResponseField>
+
+<ResponseField name="userId" type="String" required>
+  Foreign key referencing `User.id` (mapped to `user_id`).
+</ResponseField>
+
+<ResponseField name="ipAddress" type="String">
+  Visitor IP address used for deduplication (mapped to `ip_address`).
+</ResponseField>
+
+<ResponseField name="country" type="String">
+  Two-letter country code resolved from the IP address via geo lookup.
+</ResponseField>
+
+<ResponseField name="referrer" type="String">
+  HTTP referrer header value, if present.
+</ResponseField>
+
+<ResponseField name="timestamp" type="DateTime" required>
+  When the view was recorded. Defaults to `now()`.
+</ResponseField>
+
+### `WebsiteClick`
+
+Records a click on a `WebsiteLink`. Stored in the `website_clicks` table.
+
+<ResponseField name="id" type="String" required>
+  CUID primary key.
+</ResponseField>
+
+<ResponseField name="linkId" type="String" required>
+  Foreign key referencing `WebsiteLink.id`. Cascade deletes when the link is deleted (mapped to `link_id`).
+</ResponseField>
+
+<ResponseField name="timestamp" type="DateTime" required>
+  When the click was recorded. Defaults to `now()`.
+</ResponseField>
+
+<ResponseField name="ipAddress" type="String">
+  Visitor IP address used for deduplication (mapped to `ip_address`).
+</ResponseField>
+
+### `PlatformClick`
+
+Records a click on a `PlatformLink`. Stored in the `platform_clicks` table.
+
+<ResponseField name="id" type="String" required>
+  CUID primary key.
+</ResponseField>
+
+<ResponseField name="linkId" type="String" required>
+  Foreign key referencing `PlatformLink.id`. Cascade deletes when the link is deleted (mapped to `link_id`).
+</ResponseField>
+
+<ResponseField name="timestamp" type="DateTime" required>
+  When the click was recorded. Defaults to `now()`.
+</ResponseField>
+
+<ResponseField name="ipAddress" type="String">
+  Visitor IP address used for deduplication (mapped to `ip_address`).
+</ResponseField>

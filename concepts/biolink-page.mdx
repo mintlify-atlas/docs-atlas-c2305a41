@@ -1,0 +1,95 @@
+---
+title: "What is a biolink page in linkinbio.at?"
+description: "Your public linkinbio.at profile: six layout options, the components it renders, and how views and clicks are tracked per visitor."
+keywords: ["biolink page", "link in bio", "layouts", "profile page", "linkinbio.at", "glassmorphism", "public page"]
+---
+
+A biolink page is the public-facing page that linkinbio.at generates for every user, accessible at `linkinbio.at/[username]`. It serves as a single destination where anyone — a follower, client, collaborator, or curious visitor — can see all your links, a short bio, and any embedded media you've chosen to feature. This page explains what a biolink page contains, how the six built-in layouts differ, and how visitor interactions are recorded.
+
+## Your public URL
+
+Every linkinbio.at account maps to a unique URL of the form:
+
+```
+linkinbio.at/[username]
+```
+
+You choose your username during signup. The page is publicly accessible without any login — anyone with the URL can view it. Changes you make in your dashboard are reflected on the public page immediately.
+
+## Components of a biolink page
+
+A biolink page is built from several components, all configurable from your dashboard:
+
+<AccordionGroup>
+  <Accordion title="Profile picture">
+    Your avatar image sits at the top of the page. You can control its corner radius — from sharp square to fully circular — in **Customize → Profile**.
+  </Accordion>
+  <Accordion title="Title and bio">
+    Below your avatar, your **title** (a short headline or job title) and **bio** (a longer description of who you are) are displayed. You can set custom fonts and colors for both in **Customize → Typography**.
+  </Accordion>
+  <Accordion title="Website links">
+    Custom URL buttons with a label, optional thumbnail image, and optional icon. You manage these in **Dashboard → Links → Website**. See [Managing links](/concepts/links) for full details.
+  </Accordion>
+  <Accordion title="Platform (social) links">
+    Icon-based links to your social media profiles. These appear as recognized brand icons — Instagram, X, YouTube, TikTok, and many others. You manage these in **Dashboard → Links → Platform**.
+  </Accordion>
+  <Accordion title="Embedded widgets">
+    You can embed a Spotify playlist, album, or track; a YouTube video; or a SoundCloud track directly on your page. Widgets appear inline so visitors can interact with your content without leaving the page. Configure them in **Dashboard → Widgets**.
+  </Accordion>
+  <Accordion title="Visual effects">
+    Two layers of effects can be applied to your page:
+
+    - **Background effects** — animated weather and particle overlays: thunder, rain, snow, lightning bugs, cash, and rose petals.
+    - **Title text effects** — animated text treatments: sparkles, typewriter, shimmer, glitch, flicker, shake, and cherry blossoms.
+
+    Configure both in **Dashboard → Customize → Effects**.
+  </Accordion>
+</AccordionGroup>
+
+## Layouts
+
+linkinbio.at offers six distinct layouts, each with a different visual identity. You switch layouts in **Dashboard → Customize → Layout** — your content stays exactly the same, only the presentation changes.
+
+<CardGroup cols={2}>
+  <Card title="Standard" icon="layout-list">
+    A clean, centered, single-column layout. Content is stacked vertically with generous whitespace. The default for new accounts and the most flexible choice.
+  </Card>
+  <Card title="Professional" icon="briefcase">
+    A structured layout designed for portfolios and professional profiles. Emphasis is on legibility and a formal visual hierarchy.
+  </Card>
+  <Card title="Glassmorphism" icon="sparkles">
+    Frosted-glass translucent cards float over the background. Works especially well with vibrant background images or gradients.
+  </Card>
+  <Card title="WithCover" icon="image">
+    Adds a wide cover image or color band across the top of the page before your profile section begins — similar to a social media profile header.
+  </Card>
+  <Card title="Bold" icon="type">
+    High-contrast, typography-first layout. Large text and strong visual weight make it ideal for creators with a distinctive personal brand.
+  </Card>
+  <Card title="Modern" icon="layers">
+    A contemporary layout with refined spacing, subtle dividers, and a balanced visual hierarchy suited to a wide range of use cases.
+  </Card>
+</CardGroup>
+
+These correspond directly to the `Layout` enum in the database schema:
+
+```prisma
+enum Layout {
+  Standard
+  Professional
+  Glassmorphism
+  WithCover
+  Bold
+  Modern
+}
+```
+
+## How visitor interactions are tracked
+
+Every time someone visits your biolink page, linkinbio.at records a **view** — including the visitor's country (derived from their IP address) and timestamp. When a visitor clicks a link, that click is recorded against the specific link they clicked.
+
+This data powers the [analytics dashboard](/concepts/analytics), where you can see total views, total clicks, click-through rate, your most-clicked links, and a geographic breakdown of your audience.
+
+<Info>
+  View and click tracking is passive and automatic — you don't need to configure anything. All data is visible in **Dashboard → Analytics**.
+</Info>

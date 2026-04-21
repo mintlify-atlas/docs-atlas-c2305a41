@@ -1,0 +1,88 @@
+---
+title: "Typography and text styling options"
+description: "Set independent fonts and colors for your title and body text, optionally hide your username, and adjust your profile picture shape in Typography settings."
+keywords: ["typography", "font", "text color", "title font", "text font", "hide username", "profile picture", "image radius", "biolink typography"]
+---
+
+The **Typography** settings in linkinbio.at give you independent control over the font and color of your display title and your body text (bio, username, and details). You can also hide your `@username` from public view and control the shape of your profile picture — from a perfect circle to a square. All changes are reflected immediately in the live preview panel before you save.
+
+## How to access Typography settings
+
+<Steps>
+  <Step title="Open your dashboard">
+    Log in and go to your linkinbio.at dashboard.
+  </Step>
+  <Step title="Navigate to Customize">
+    In the left sidebar, click **Customize**.
+  </Step>
+  <Step title="Select Typography">
+    Click **Typography** in the customize menu to open the typography form.
+  </Step>
+  <Step title="Adjust settings">
+    Make your changes to title font, title color, text font, text color, and the username visibility toggle.
+  </Step>
+  <Step title="Save">
+    Click **Save** to apply your typography settings to your public page.
+  </Step>
+</Steps>
+
+## Title settings
+
+The **Title** controls style your display name — the primary heading shown at the top of your biolink page.
+
+**Title font**
+Choose a font for your display name from the font picker. The title font is independent from the body text font, so you can pair a decorative heading font with a clean body font.
+
+**Title color**
+Pick any hex color for your display name text. This color also influences badge and verified indicator styling in layouts that render those elements.
+
+## Text settings
+
+The **Text** controls style all other text on your profile: your bio, the `@username` line, and occupation/location details.
+
+**Text font**
+Choose the font used for your bio, username, and detail labels. This is separate from the title font.
+
+**Text color**
+Pick the hex color for your bio, username, and details. A lighter or muted color here can help create visual hierarchy between your title and the body content below it.
+
+## Username visibility
+
+**Hide username**
+When this toggle is on, the `@username` line is hidden from your public page. Your username still exists and your page is still accessible at `linkinbio.at/[username]` — it is only hidden from the visible profile display.
+
+<Note>
+Some layouts only render the username line when you also have a **Title** set in your profile. If you have no title set, the username may already be hidden in those layouts regardless of this toggle.
+</Note>
+
+## Profile picture shape
+
+The `imageRadius` setting controls the border radius applied to your profile picture, letting you slide between a fully circular avatar and a rounded-square shape. This setting is stored on the Profile model and is adjusted separately from the typography form — you can configure it in the **Profile** section of the customize menu.
+
+| Shape | Description |
+|---|---|
+| Circle | Maximum radius — the standard rounded avatar used by most social platforms. |
+| Rounded square | A lower radius value, giving the image square corners with subtle rounding. Seen in the Glassmorphism layout's default profile picture style. |
+
+## Available fonts
+
+linkinbio.at includes 14 fonts. You can apply any of these to your title or body text independently:
+
+<CardGroup cols={2}>
+  <Card title="Sans-serif">
+    Inter, Readex Pro, Roboto, Oswald, Raleway
+  </Card>
+  <Card title="Serif & display">
+    Playfair Display, Dancing Script, Merienda, Great Vibes
+  </Card>
+  <Card title="Decorative">
+    Creepster, Bangers, Array, Mostwasted, Werebeast
+  </Card>
+  <Card title="Searching">
+    Use the search box in the font picker to filter by name. Each font in the list is rendered in its own typeface so you can preview it before selecting.
+  </Card>
+</CardGroup>
+
+<Tip>
+Pair a display or serif font (like Playfair Display or Great Vibes) for your title with a clean sans-serif (like Inter or Readex Pro) for your body text to create clear visual hierarchy on your page.
+</Tip>

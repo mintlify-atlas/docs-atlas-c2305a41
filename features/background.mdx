@@ -1,0 +1,103 @@
+---
+title: "Customizing your page background"
+description: "Set a solid color, a two-color gradient with adjustable angle, or upload an image, GIF, or MP4 video as your linkinbio.at page background."
+keywords: ["background", "gradient", "background image", "background video", "background color", "biolink background"]
+---
+
+The Background settings in linkinbio.at control what visitors see behind your profile card and links. You can choose a solid fill color, a two-color gradient with a configurable direction, or upload a media file — a static image, an animated GIF, or an MP4 video — that fills the page. Some layouts use your background media as a cover image or banner rather than a full-screen fill, so the effect varies depending on which layout you have selected.
+
+## Background types
+
+<Tabs>
+  <Tab title="Solid color">
+    A solid color fills the entire page background with a single flat color. Use the color picker in the **Background Color** section to choose any hex value.
+
+    This is the simplest option and renders consistently across all devices and connection speeds. It pairs well with every layout and works particularly well when your link buttons use semi-transparent or blurred backgrounds.
+
+    **How to set a solid color:**
+
+    <Steps>
+      <Step title="Open Background settings">
+        In your dashboard, go to **Customize** → **Background**.
+      </Step>
+      <Step title="Pick a color">
+        Under **Background Color**, click the color swatch to open the color picker and choose your desired color.
+      </Step>
+      <Step title="Save">
+        Click **Save** to apply the color to your public page.
+      </Step>
+    </Steps>
+  </Tab>
+  <Tab title="Gradient">
+    A gradient blends two colors across your background at an angle you control. Enabling the gradient replaces the solid color with a `linear-gradient` built from a start color, an end color, and a direction in degrees.
+
+    **Gradient fields:**
+
+    | Setting | Description |
+    |---|---|
+    | Start color | The color the gradient begins with. |
+    | End color | The color the gradient transitions to. |
+    | Direction | Angle in degrees from 0° to 180°. 0° is bottom-to-top; 90° is left-to-right; 180° is top-to-bottom. |
+    | Enable gradient | Toggle to activate or deactivate the gradient. When off, the solid color is used instead. |
+
+    **How to enable a gradient:**
+
+    <Steps>
+      <Step title="Open Background settings">
+        In your dashboard, go to **Customize** → **Background**.
+      </Step>
+      <Step title="Enable the gradient">
+        Under **Background Color**, toggle **Enable Gradient** on.
+      </Step>
+      <Step title="Choose your colors">
+        Click the start color swatch and the end color swatch in the gradient preview to set each color.
+      </Step>
+      <Step title="Adjust direction">
+        Drag the **Direction** slider to set the angle. A live preview of the gradient updates as you drag.
+      </Step>
+      <Step title="Save">
+        Click **Save** to publish the gradient to your page.
+      </Step>
+    </Steps>
+
+    <Tip>
+    A diagonal gradient (around 135°) often looks more dynamic than a straight horizontal or vertical one. Try pairing a deep color with a lighter tint of the same hue for a subtle, professional result.
+    </Tip>
+  </Tab>
+  <Tab title="Image / Video">
+    You can upload a media file to use as your background. Supported formats are **JPG**, **PNG**, **GIF**, and **MP4**. The file is stored and served via the platform's media pipeline.
+
+    The background media behaves differently depending on your layout:
+    - On **Standard**, **Bold**, **Glassmorphism**, and **Modern** layouts, the media fills the full screen behind your content.
+    - On the **Professional** layout, the media appears as a wide banner across the top of the page.
+    - On the **With Cover** layout, the media is displayed in a rounded cover image slot at the top, not as a full-screen fill.
+
+    **How to upload background media:**
+
+    <Steps>
+      <Step title="Open Background settings">
+        In your dashboard, go to **Customize** → **Background**.
+      </Step>
+      <Step title="Upload your file">
+        Under **Background Media**, click the upload area and select your image, GIF, or MP4 file.
+      </Step>
+      <Step title="Preview">
+        Once uploaded, a preview renders in the dashboard. A badge shows the detected file format (e.g. `MP4`, `GIF`, `JPG`).
+      </Step>
+      <Step title="Remove if needed">
+        Click the **×** button in the top-right of the preview to remove the current media file.
+      </Step>
+      <Step title="Save">
+        Click **Save** to publish the background to your page.
+      </Step>
+    </Steps>
+
+    <Warning>
+    MP4 video backgrounds autoplay silently in the browser and can significantly increase your page load time for visitors on slow connections. Keep video files as short and compressed as possible. GIFs have similar performance implications — prefer a short, looping clip encoded as MP4 for better compression.
+    </Warning>
+
+    <Note>
+    Your chosen media acts as either a full-screen background or a cover photo depending on the layout you have selected. Switch to the **Layout** settings to see how your uploaded media is positioned in each layout.
+    </Note>
+  </Tab>
+</Tabs>

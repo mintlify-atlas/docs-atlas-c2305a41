@@ -1,0 +1,249 @@
+---
+title: "Biolink API endpoint reference"
+description: "Documentation for the public GET /api/biolink/[username] endpoint, its response shape, and how the constructBiolink utility assembles the full Biolink object."
+---
+
+The biolink endpoint is the primary data-fetching route for the public-facing page at `/:username`. It requires no authentication and returns everything needed to render a user's biolink page — profile data, links, appearance configuration, and widget settings — in a single, pre-shaped response. This page documents the endpoint contract, the full response object, and the `constructBiolink` utility that assembles it.
+
+---
+
+## GET `/api/biolink/[username]`
+
+Fetches the complete biolink data for the given username. The route handler queries the database for the user and all related records in a single joined query, then passes the result through `constructBiolink` to produce the typed `Biolink` response.
+
+**Authentication:** None required. This is a public endpoint.
+
+### Path parameters
+
+<ParamField path="username" type="string" required>
+  The username of the biolink to fetch. Case-sensitive — usernames are stored lowercase, so you should normalise before calling this endpoint.
+</ParamField>
+
+### Example request
+
+```bash
+curl https://yourdomain.com/api/biolink/johndoe
+```
+
+### Success response (200)
+
+```json
+{
+  "status": 200,
+  "ok": true,
+  "data": {
+    "user": {
+      "id": "cluser456",
+      "username": "johndoe",
+      "email": "john@example.com",
+      "title": "Software Engineer",
+      "image": "https://example.com/avatar.jpg",
+      "occupation": "Developer",
+      "location": "San Francisco, CA",
+      "bio": "Building things on the internet.",
+      "premium": true,
+      "badges": []
+    },
+    "views": 1024,
+    "config": { ... },
+    "links": { ... },
+    "widgets": { ... }
+  },
+  "message": "Biolink fetched successfully"
+}
+```
+
+### Error responses
+
+| Status | Condition |
+|---|---|
+| `400` | `username` path parameter is missing |
+| `404` | No user found with that username |
+
+```json
+{
+  "status": 404,
+  "ok": false,
+  "data": null,
+  "message": "User not found"
+}
+```
+
+---
+
+## Response shape
+
+The `data` field contains a `Biolink` object assembled by `server/utils/construct-biolink.ts`. All fields from the database are normalised — `null` values are replaced with defaults from `lib/constants/defaults.ts`.
+
+### `user`
+
+<ResponseField name="id" type="string" required>
+  The user's internal database ID.
+</ResponseField>
+
+<ResponseField name="username" type="string" required>
+  The user's public username.
+</ResponseField>
+
+<ResponseField name="email" type="string" required>
+  The user's email address.
+</ResponseField>
+
+<ResponseField name="title" type="string">
+  Headline or job title displayed on the page.
+</ResponseField>
+
+<ResponseField name="image" type="string">
+  URL of the profile image.
+</ResponseField>
+
+<ResponseField name="occupation" type="string">
+  Occupation label.
+</ResponseField>
+
+<ResponseField name="location" type="string">
+  Location label.
+</ResponseField>
+
+<ResponseField name="bio" type="string">
+  Short biography text.
+</ResponseField>
+
+<ResponseField name="premium" type="boolean" required>
+  Whether the account has an active premium subscription.
+</ResponseField>
+
+<ResponseField name="badges" type="array" required>
+  Array of badge identifiers. Reserved for future use; currently always empty.
+</ResponseField>
+
+### `views`
+
+<ResponseField name="views" type="number" required>
+  Total lifetime page view count for this biolink.
+</ResponseField>
+
+### `config`
+
+The `config` object holds all appearance settings, assembled from the `Background`, `Buttons`, `Profile`, `Icons`, and `Effect` database records. Missing records fall back to defaults.
+
+<ResponseField name="config.profile" type="object">
+  <Expandable title="profile fields">
+    <ResponseField name="title.color" type="string">Title text colour.</ResponseField>
+    <ResponseField name="title.font" type="string">Title font family.</ResponseField>
+    <ResponseField name="text.font" type="string">Body text font family.</ResponseField>
+    <ResponseField name="text.color" type="string">Body text colour.</ResponseField>
+    <ResponseField name="layout" type="string">Layout variant: `Standard`, `Professional`, `Glassmorphism`, `WithCover`, `Bold`, or `Modern`.</ResponseField>
+    <ResponseField name="hideUsername" type="boolean">Whether the `@username` handle is hidden.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="config.buttons" type="object">
+  <Expandable title="buttons fields">
+    <ResponseField name="shadow.solid" type="boolean">Solid shadow enabled.</ResponseField>
+    <ResponseField name="shadow.spreadRadius" type="number">Shadow spread in pixels.</ResponseField>
+    <ResponseField name="shadow.color" type="string">Shadow colour.</ResponseField>
+    <ResponseField name="text.hidden" type="boolean">Button label hidden.</ResponseField>
+    <ResponseField name="font.color" type="string">Button text colour.</ResponseField>
+    <ResponseField name="font.shadow" type="boolean">Text shadow on button label.</ResponseField>
+    <ResponseField name="font.family" type="string">Button font family (defaults to `Font.Inter`).</ResponseField>
+    <ResponseField name="border.color" type="string">Border colour.</ResponseField>
+    <ResponseField name="border.radius" type="number">Border radius in pixels.</ResponseField>
+    <ResponseField name="border.width" type="number">Border width in pixels.</ResponseField>
+    <ResponseField name="background.color" type="string">Background colour.</ResponseField>
+    <ResponseField name="background.opacity" type="number">Background opacity (0–1).</ResponseField>
+    <ResponseField name="background.blur" type="number">Backdrop blur in pixels.</ResponseField>
+    <ResponseField name="background.socialColor" type="boolean">Use platform brand colour as background.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="config.background" type="object">
+  <Expandable title="background fields">
+    <ResponseField name="color" type="string">Solid background colour.</ResponseField>
+    <ResponseField name="url" type="string">Background image or video URL.</ResponseField>
+    <ResponseField name="gradient.startColor" type="string">Gradient start colour.</ResponseField>
+    <ResponseField name="gradient.endColor" type="string">Gradient end colour.</ResponseField>
+    <ResponseField name="gradient.angle" type="number">Gradient angle in degrees.</ResponseField>
+    <ResponseField name="gradient.enabled" type="boolean">Whether the gradient is active.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="config.icons" type="object">
+  <Expandable title="icons fields">
+    <ResponseField name="shadow" type="boolean">Drop shadow on icons.</ResponseField>
+    <ResponseField name="style" type="string">Icon visual style.</ResponseField>
+    <ResponseField name="color" type="string">Icon colour override.</ResponseField>
+    <ResponseField name="position" type="string">`"top"` or `"bottom"`.</ResponseField>
+    <ResponseField name="size" type="string">`"small"`, `"medium"`, or `"large"`.</ResponseField>
+    <ResponseField name="backgroundRadius" type="string">`"none"`, `"sm"`, `"md"`, `"lg"`, or `"full"`.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="config.effects" type="object">
+  <Expandable title="effects fields">
+    <ResponseField name="title" type="string">Title animation effect name.</ResponseField>
+    <ResponseField name="weather" type="string | undefined">Background particle weather effect name.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+### `links`
+
+<ResponseField name="links.website" type="array">
+  Array of website link objects.
+
+  <Expandable title="WebsiteLink fields">
+    <ResponseField name="id" type="string">Link ID.</ResponseField>
+    <ResponseField name="order" type="number">Display order.</ResponseField>
+    <ResponseField name="title" type="string">Button label.</ResponseField>
+    <ResponseField name="url" type="string">Destination URL.</ResponseField>
+    <ResponseField name="featured" type="boolean">Whether the link is highlighted.</ResponseField>
+    <ResponseField name="archived" type="boolean">Whether the link is hidden.</ResponseField>
+    <ResponseField name="imageUrl" type="string | undefined">Preview image URL.</ResponseField>
+    <ResponseField name="iconName" type="string | undefined">Icon identifier.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="links.platform" type="array">
+  Array of platform link objects.
+
+  <Expandable title="PlatformLink fields">
+    <ResponseField name="id" type="string">Link ID.</ResponseField>
+    <ResponseField name="order" type="number">Display order.</ResponseField>
+    <ResponseField name="url" type="string | undefined">Full constructed URL (e.g., `https://twitter.com/johndoe`).</ResponseField>
+    <ResponseField name="archived" type="boolean">Whether the link is hidden.</ResponseField>
+    <ResponseField name="provider" type="string">Platform name (e.g., `"Twitter"`).</ResponseField>
+    <ResponseField name="username" type="string">Handle on that platform.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+### `widgets`
+
+<ResponseField name="widgets.spotify" type="object | undefined">
+  Present when the user has configured a Spotify widget.
+
+  <Expandable title="Spotify widget fields">
+    <ResponseField name="enabled" type="boolean">Whether the widget is visible.</ResponseField>
+    <ResponseField name="compactLayout" type="boolean">Compact embed layout.</ResponseField>
+    <ResponseField name="darkBackground" type="boolean">Dark embed theme.</ResponseField>
+    <ResponseField name="contentId" type="string">Spotify content ID.</ResponseField>
+    <ResponseField name="type" type="string">`Playlist`, `Album`, or `Track`.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="widgets.youtube" type="object | undefined">
+  Present when the user has configured a YouTube widget.
+
+  <Expandable title="YouTube widget fields">
+    <ResponseField name="enabled" type="boolean">Whether the widget is visible.</ResponseField>
+    <ResponseField name="videoId" type="string">YouTube video ID.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="widgets.soundcloud" type="object | undefined">
+  Present when the user has configured a SoundCloud widget.
+
+  <Expandable title="SoundCloud widget fields">
+    <ResponseField name="enabled" type="boolean">Whether the widget is visible.</ResponseField>
+    <ResponseField name="trackId" type="string">SoundCloud track ID.</ResponseField>
+  </Expandable>
+</ResponseField>

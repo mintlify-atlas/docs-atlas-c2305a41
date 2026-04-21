@@ -1,0 +1,221 @@
+---
+title: "Analytics API endpoints"
+description: "Reference for the analytics tracking endpoints that record page views and link clicks, plus the server-side getAnalytics action that aggregates the data."
+---
+
+The analytics system in linkinbio.at is split into two layers: public POST endpoints that write raw event data when visitors interact with a biolink page, and a server-side `getAnalytics` action that aggregates those events into dashboard-ready metrics. This page covers all four route handlers — page views, website link clicks, and platform link clicks — along with the `Analytics` interface returned to the dashboard.
+
+<Note>
+The tracking endpoints are called from the public biolink page, not the dashboard. They do not require authentication. The `getAnalytics` server action, by contrast, is called server-side and requires a valid session — it only ever returns data for the currently authenticated user.
+</Note>
+
+---
+
+## POST `/api/analytics/views/[userId]`
+
+Records a page view for the given user's biolink. The endpoint resolves the visitor's IP address and country using the `getGeoData` server action, then writes a `UserView` row. Views are deduplicated per IP address per calendar day — if the same IP has already been recorded for that user today, the endpoint returns the existing record without creating a duplicate.
+
+### Path parameters
+
+<ParamField path="userId" type="string" required>
+  The internal database ID (`User.id`) of the user whose page was visited. This is embedded in the biolink page at render time.
+</ParamField>
+
+### Response
+
+```json
+{
+  "status": 200,
+  "ok": true,
+  "data": {
+    "id": "clxyz123",
+    "userId": "cluser456",
+    "ipAddress": "203.0.113.42",
+    "country": "US",
+    "timestamp": "2024-06-01T14:23:00.000Z",
+    "referrer": null
+  },
+  "message": "View tracked successfully"
+}
+```
+
+<ResponseField name="status" type="number" required>
+  HTTP-style status code embedded in the response body. `200` on success, `400` if `userId` is missing, `500` on a database error.
+</ResponseField>
+
+<ResponseField name="ok" type="boolean" required>
+  `true` on success, `false` on error.
+</ResponseField>
+
+<ResponseField name="data" type="object | null">
+  The created or existing `UserView` record. `null` on error.
+
+  <Expandable title="UserView fields">
+    <ResponseField name="id" type="string">CUID of the view record.</ResponseField>
+    <ResponseField name="userId" type="string">ID of the user whose page was viewed.</ResponseField>
+    <ResponseField name="ipAddress" type="string | null">Visitor IP address.</ResponseField>
+    <ResponseField name="country" type="string | null">Two-letter country code resolved from the IP.</ResponseField>
+    <ResponseField name="timestamp" type="string">ISO 8601 timestamp of the view.</ResponseField>
+    <ResponseField name="referrer" type="string | null">HTTP referrer header value.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="message" type="string" required>
+  Human-readable status message. `"View already tracked"` when deduplication applies.
+</ResponseField>
+
+---
+
+## POST `/api/analytics/clicks/website/[linkId]`
+
+Records a click on a `WebsiteLink`. Uses the same IP-based, per-day deduplication logic as the views endpoint. Writes a `WebsiteClick` row in the database.
+
+### Path parameters
+
+<ParamField path="linkId" type="string" required>
+  The `WebsiteLink.id` that was clicked.
+</ParamField>
+
+### Response
+
+```json
+{
+  "status": 200,
+  "ok": true,
+  "data": {
+    "id": "clclick789",
+    "linkId": "cllink012",
+    "ipAddress": "203.0.113.42",
+    "timestamp": "2024-06-01T14:24:00.000Z"
+  },
+  "message": "Click tracked successfully"
+}
+```
+
+<ResponseField name="status" type="number" required>
+  `200` on success, `400` if `linkId` is missing, `500` on a database error.
+</ResponseField>
+
+<ResponseField name="ok" type="boolean" required>
+  `true` on success, `false` on error.
+</ResponseField>
+
+<ResponseField name="data" type="object | null">
+  The created or existing `WebsiteClick` record.
+
+  <Expandable title="WebsiteClick fields">
+    <ResponseField name="id" type="string">CUID of the click record.</ResponseField>
+    <ResponseField name="linkId" type="string">ID of the website link that was clicked.</ResponseField>
+    <ResponseField name="ipAddress" type="string | null">Visitor IP address.</ResponseField>
+    <ResponseField name="timestamp" type="string">ISO 8601 timestamp of the click.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="message" type="string" required>
+  `"Click already tracked"` when deduplication applies, otherwise `"Click tracked successfully"`.
+</ResponseField>
+
+---
+
+## POST `/api/analytics/clicks/platform/[linkId]`
+
+Records a click on a `PlatformLink`. Identical behaviour to the website click endpoint but writes a `PlatformClick` row.
+
+### Path parameters
+
+<ParamField path="linkId" type="string" required>
+  The `PlatformLink.id` that was clicked.
+</ParamField>
+
+### Response
+
+```json
+{
+  "status": 200,
+  "ok": true,
+  "data": {
+    "id": "clpclick345",
+    "linkId": "clplink678",
+    "ipAddress": "203.0.113.42",
+    "timestamp": "2024-06-01T14:25:00.000Z"
+  },
+  "message": "Click tracked successfully"
+}
+```
+
+The response shape mirrors the website click endpoint, with `data` containing a `PlatformClick` record instead of a `WebsiteClick`.
+
+---
+
+## `getAnalytics` server action
+
+The `getAnalytics` function in `server/actions/get-analytics.ts` aggregates all raw events for the authenticated user and returns a typed `Analytics` object used to populate the dashboard analytics view.
+
+```typescript
+export interface Analytics {
+  views: {
+    current: number;
+    previous: number;
+  };
+  clicks: {
+    current: number;
+    previous: number;
+  };
+  ctr: {
+    current: number;
+    previous: number;
+  };
+  popularLinks: {
+    id: string;
+    url?: string;
+    clicks: number;
+  }[];
+  data: {
+    country: string;
+    views: number;
+  }[];
+}
+```
+
+<ResponseField name="views.current" type="number">
+  Total lifetime page views for the authenticated user's biolink.
+</ResponseField>
+
+<ResponseField name="views.previous" type="number">
+  Previous period view count. Currently mirrors `current` — period comparison is scaffolded for future implementation.
+</ResponseField>
+
+<ResponseField name="clicks.current" type="number">
+  Total lifetime clicks across all website and platform links.
+</ResponseField>
+
+<ResponseField name="clicks.previous" type="number">
+  Previous period click count. Currently mirrors `current`.
+</ResponseField>
+
+<ResponseField name="ctr.current" type="number">
+  Click-through rate as a percentage (`clicks / views * 100`, capped at `100`). Returns `0` when there are no views.
+</ResponseField>
+
+<ResponseField name="ctr.previous" type="number">
+  Previous period CTR. Currently mirrors `current`.
+</ResponseField>
+
+<ResponseField name="popularLinks" type="array">
+  All links sorted by click count descending.
+
+  <Expandable title="popularLinks item fields">
+    <ResponseField name="id" type="string">Link ID (website or platform).</ResponseField>
+    <ResponseField name="url" type="string | undefined">Full URL. For platform links, constructed from the provider's `baseURL` plus the username.</ResponseField>
+    <ResponseField name="clicks" type="number">Total click count for this link.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="data" type="array">
+  View counts grouped by country code, derived from the `country` field on `UserView` rows.
+
+  <Expandable title="data item fields">
+    <ResponseField name="country" type="string">Two-letter country code (e.g., `"US"`, `"GB"`).</ResponseField>
+    <ResponseField name="views" type="number">Number of views from that country.</ResponseField>
+  </Expandable>
+</ResponseField>

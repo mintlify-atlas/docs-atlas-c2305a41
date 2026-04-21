@@ -1,0 +1,130 @@
+---
+title: "Embedding media widgets on your page"
+description: "Embed a Spotify track, album, or playlist player, a YouTube video, or a SoundCloud track directly into your biolink page as interactive widgets."
+keywords: ["widgets", "spotify", "youtube", "soundcloud", "embed", "music player", "media", "biolink widgets"]
+---
+
+Widgets let you embed interactive media players directly into your biolink page so visitors can listen to your music, watch your videos, or browse your playlists without leaving your page. linkinbio.at supports three widget types: Spotify, YouTube, and SoundCloud. Each widget is independent — you can enable any combination, and each has its own content ID and display options.
+
+<Note>
+  Media widgets are a Premium feature. You need an active Premium subscription to enable widgets on your page. See [Premium features and plans](/features/premium) for details.
+</Note>
+
+## Navigating to widgets settings
+
+<Steps>
+  <Step title="Open your dashboard">
+    Log in and go to your linkinbio.at dashboard.
+  </Step>
+  <Step title="Go to Customize">
+    Click **Customize** in the sidebar.
+  </Step>
+  <Step title="Open Widgets">
+    Select **Widgets** from the customize sub-menu. You will see collapsible sections for Spotify, YouTube, and SoundCloud.
+  </Step>
+  <Step title="Expand and configure a widget">
+    Click the header of any widget section to expand it, enter your content ID, adjust options, and toggle the **Enable** switch on.
+  </Step>
+  <Step title="Save">
+    Click **Update** within each widget section to save that widget's settings.
+  </Step>
+</Steps>
+
+---
+
+## Widget types
+
+<Tabs>
+  <Tab title="Spotify">
+    The Spotify widget embeds the official Spotify player for a track, album, or playlist you specify.
+
+    ### Content type
+
+    Select the type of Spotify content you want to embed using the tab selector:
+
+    | Type | Description |
+    |---|---|
+    | **Track** | A single song — the player shows playback controls and a waveform preview |
+    | **Album** | A full album — the player shows the track listing for the album |
+    | **Playlist** | A playlist — the player shows the full playlist track listing |
+
+    ### Finding your Spotify content ID
+
+    The content ID is the alphanumeric identifier at the end of a Spotify share link.
+
+    1. Open Spotify and navigate to the track, album, or playlist you want to embed.
+    2. Click the **...** menu and select **Share → Copy link**.
+    3. The link looks like: `https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC`
+    4. The content ID is the final segment: `4uLU6hMCjMI75M1A2tKUQC`
+
+    Paste that ID into the **Track ID**, **Album ID**, or **Playlist ID** field in the dashboard.
+
+    ### Display options
+
+    | Option | Description |
+    |---|---|
+    | **Dark background** | Renders the Spotify player with a dark theme instead of the default light theme |
+    | **Compact layout** | Reduces the player height to a smaller footprint — available for Albums and Playlists only (not Tracks) |
+    | **Enable** | Toggle the widget on or off without deleting your saved settings |
+
+    <Tip>
+      Use **Dark background** when your page uses a dark color scheme so the player blends in more naturally.
+    </Tip>
+  </Tab>
+
+  <Tab title="YouTube">
+    The YouTube widget embeds a video player for a single YouTube video you specify.
+
+    ### Finding your YouTube video ID
+
+    The video ID is the value of the `v=` parameter in a YouTube watch URL.
+
+    1. Open the video on YouTube.
+    2. Copy the URL from your browser — it looks like: `https://www.youtube.com/watch?v=dQw4w9WgXcQ`
+    3. The video ID is the value after `v=`: `dQw4w9WgXcQ`
+
+    You can also find the ID in short URLs: `https://youtu.be/dQw4w9WgXcQ` — the ID follows `youtu.be/`.
+
+    Paste the ID into the **Video ID** field in the dashboard.
+
+    ### Display options
+
+    | Option | Description |
+    |---|---|
+    | **Enable** | Toggle the widget on or off without deleting your saved video ID |
+
+    <Tip>
+      Embedding a video gives your visitors a reason to spend more time on your page. Use it to feature a trailer, announcement, latest upload, or a pinned video from your channel.
+    </Tip>
+  </Tab>
+
+  <Tab title="SoundCloud">
+    The SoundCloud widget embeds a player for a single SoundCloud track you specify.
+
+    ### Finding your SoundCloud track ID
+
+    The track ID is a numeric identifier associated with a SoundCloud track. To find it:
+
+    1. Open the track on SoundCloud in your browser.
+    2. Right-click the page and select **View page source** (or use your browser's developer tools).
+    3. Search for `"id":` near the beginning of the page's embedded JSON data — the numeric value is your track ID.
+
+    Alternatively, use the [SoundCloud API](https://developers.soundcloud.com/) or a track URL resolver tool to look up the numeric ID for a track URL.
+
+    Paste the numeric ID into the **Track ID** field in the dashboard.
+
+    ### Display options
+
+    | Option | Description |
+    |---|---|
+    | **Enable** | Toggle the widget on or off without deleting your saved track ID |
+  </Tab>
+</Tabs>
+
+---
+
+## Enabling and disabling widgets
+
+Each widget has an **Enable** toggle. When disabled, the widget is hidden from your public page but your content ID and settings are preserved. You can re-enable it at any time without re-entering your IDs.
+
+When a widget is active, its section header in the dashboard turns the widget's brand color (green for Spotify, red for YouTube, orange for SoundCloud) so you can see at a glance which widgets are live.

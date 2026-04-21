@@ -1,0 +1,166 @@
+---
+title: "Deploy linkinbio.at to production"
+description: "Deploy linkinbio.at to Vercel with a managed PostgreSQL database: covers environment setup, Prisma migration, and Stripe webhook configuration."
+---
+
+linkinbio.at is a Next.js 14 application and deploys cleanly to any platform that supports Node.js. Vercel is the recommended host because it was purpose-built for Next.js and handles server actions, edge middleware, and image optimisation with zero additional configuration. This guide walks through a complete production deployment: forking the repository, provisioning a database, setting environment variables, running the first migration, and wiring up Stripe webhooks.
+
+<Note>
+You need a PostgreSQL database before you can deploy. Vercel Postgres, Neon, Supabase, and Railway are all good managed options — any of them works with Prisma and the `DATABASE_URL` connection string format. See step 4 for details.
+</Note>
+
+---
+
+<Steps>
+  <Step title="Fork or clone the repository">
+    Start by getting the source code into your own account.
+
+    **Option A — Fork on GitHub (recommended for Vercel deployment):**
+
+    Click **Fork** on the GitHub repository page. This creates a copy under your account that Vercel can connect to directly.
+
+    **Option B — Clone locally:**
+
+    ```bash
+    git clone https://github.com/kars1996/linkinbio.at.git
+    cd linkinbio.at
+    pnpm install
+    ```
+
+    If you plan to self-host on a VPS instead of Vercel, clone the repository, build it, and run it with `pnpm start` after completing the remaining steps.
+  </Step>
+
+  <Step title="Connect the repository to Vercel">
+    1. Go to [vercel.com](https://vercel.com) and sign in.
+    2. Click **Add New → Project**.
+    3. Select your forked repository from the list.
+    4. Vercel detects Next.js automatically — leave the framework preset and build settings at their defaults.
+    5. Do **not** click Deploy yet. You need to set environment variables first.
+  </Step>
+
+  <Step title="Set environment variables in Vercel">
+    In the Vercel project settings, go to **Settings → Environment Variables** and add each variable from the table below. Set them for all three environments (Production, Preview, Development) unless noted.
+
+    | Variable | Where to find it |
+    |---|---|
+    | `NEXT_PUBLIC_BASE_URL` | Your production domain, e.g. `https://yourdomain.com` |
+    | `DATABASE_URL` | Provided by your PostgreSQL host (see step 4) |
+    | `SECRET_KEY` | Run `openssl rand -base64 32` locally |
+    | `NEXTAUTH_SECRET` | Run `openssl rand -base64 32` locally |
+    | `GOOGLE_CLIENT_ID` | Google Cloud Console → APIs & Services → Credentials |
+    | `GOOGLE_CLIENT_SECRET` | Same location as above |
+    | `STRIPE_API_KEY` | Stripe dashboard → Developers → API keys (publishable key) |
+    | `STRIPE_API_SECRET` | Stripe dashboard → Developers → API keys (secret key) |
+    | `STRIPE_WEBHOOK_SECRET` | Set after step 6 — come back and add this |
+
+    See [Environment variables reference](/developer/environment-variables) for full documentation of every variable.
+  </Step>
+
+  <Step title="Provision a PostgreSQL database">
+    You need a PostgreSQL instance with a connection string to set as `DATABASE_URL`.
+
+    <Note>
+    Use a managed database service — it handles backups, connection pooling, and SSL automatically. A self-managed Postgres instance works too, but requires more operational care.
+    </Note>
+
+    **Vercel Postgres:** Available directly in the Vercel dashboard under **Storage → Create Database → Postgres**. Vercel automatically injects `DATABASE_URL` and related variables into your project.
+
+    **Neon:** Create a project at [neon.tech](https://neon.tech). Copy the connection string from **Dashboard → Connection Details**. Use the pooled connection string for production.
+
+    **Supabase:** Create a project at [supabase.com](https://supabase.com). The connection string is under **Settings → Database → Connection string → URI**.
+
+    Once you have a connection string, add it as `DATABASE_URL` in Vercel (or your `.env.local` for local development).
+  </Step>
+
+  <Step title="Run the database migration">
+    Prisma migrations must be applied before the application can read from or write to the database. Run this command against your production database:
+
+    ```bash
+    # From the project root, with DATABASE_URL pointing at your production database
+    npx prisma migrate deploy
+    ```
+
+    `prisma migrate deploy` applies all pending migrations from `prisma/migrations/` in order without prompting for confirmation — safe for CI/CD pipelines.
+
+    <Warning>
+    Do not run `prisma migrate dev` against a production database. Use `prisma migrate dev` only in development — it can drop and recreate schema objects interactively. In production always use `prisma migrate deploy`.
+    </Warning>
+
+    If you are using Vercel and want to run the migration automatically on each deploy, add it to the build command in your Vercel project settings:
+
+    ```
+    prisma migrate deploy && next build
+    ```
+  </Step>
+
+  <Step title="Deploy the application">
+    Trigger your first deployment:
+
+    - **Vercel:** Push to the `main` branch (or click **Deploy** in the Vercel dashboard). Vercel runs `pnpm install` (which triggers the `postinstall` script and runs `prisma generate`), then `next build`.
+    - **VPS / Docker:** Build the application and start the server:
+
+      ```bash
+      pnpm build
+      pnpm start
+      ```
+
+    Once the deployment finishes, verify the application is running by visiting your domain.
+  </Step>
+
+  <Step title="Configure the Stripe webhook">
+    The webhook endpoint must be registered in the Stripe dashboard so Stripe knows where to send payment events.
+
+    1. Go to **Stripe dashboard → Developers → Webhooks → Add endpoint**.
+    2. Set the endpoint URL to:
+       ```
+       https://yourdomain.com/api/webhook
+       ```
+    3. Under **Select events**, add `charge.succeeded`.
+    4. Click **Add endpoint**.
+    5. Open the new endpoint and copy the **Signing secret** (starts with `whsec_`).
+    6. Add it to your Vercel environment variables as `STRIPE_WEBHOOK_SECRET`.
+    7. Trigger a redeployment so Vercel picks up the new variable:
+       ```bash
+       git commit --allow-empty -m "chore: trigger redeploy" && git push
+       ```
+
+    Test the webhook by making a test payment with a Stripe test card. Confirm the target user's `premium` field is set to `true` in the database.
+  </Step>
+
+  <Step title="Configure Google OAuth (optional)">
+    If you want to enable Google sign-in, register your deployment's callback URL with Google:
+
+    1. Go to **Google Cloud Console → APIs & Services → Credentials → [your OAuth client]**.
+    2. Add `https://yourdomain.com/api/auth/callback/google` to **Authorised redirect URIs**.
+    3. Ensure `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set in your Vercel environment variables.
+  </Step>
+</Steps>
+
+---
+
+## Post-deployment checklist
+
+After your first successful deployment, verify the following:
+
+- [ ] The landing page loads at your domain
+- [ ] Sign-up creates a new user and redirects to the dashboard
+- [ ] The public biolink page loads at `yourdomain.com/[username]`
+- [ ] A Stripe test payment sets `User.premium = true`
+- [ ] Analytics events are recorded when visiting a biolink page
+- [ ] Google OAuth completes successfully (if configured)
+
+---
+
+## Self-hosting without Vercel
+
+linkinbio.at runs on any Node.js 18+ server. After building, start it with:
+
+```bash
+NODE_ENV=production pnpm start
+```
+
+Use a reverse proxy (nginx or Caddy) in front of the Next.js server to handle TLS termination and set the `X-Forwarded-For` header so the geo-location logic receives real visitor IPs.
+
+<Tip>
+If you are running behind a reverse proxy, ensure it forwards the `X-Forwarded-For` and `X-Real-IP` headers to the Next.js process. The `getGeoData` server action uses these headers to resolve visitor countries for analytics.
+</Tip>

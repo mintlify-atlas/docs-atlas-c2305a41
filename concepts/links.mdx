@@ -1,0 +1,91 @@
+---
+title: "Managing links on your linkinbio.at page"
+description: "linkinbio.at has two link types: website links with custom URLs and platform links for social profiles. Both support ordering, featuring, archiving, and click tracking."
+keywords: ["links", "website links", "platform links", "social links", "drag and drop", "featured link", "archive", "linkinbio.at"]
+---
+
+linkinbio.at gives you two distinct types of links for your biolink page: **website links** for any custom URL, and **platform links** for social media and creator platform profiles. Both types support drag-and-drop reordering, visibility toggling via archiving, and automatic click tracking. This page explains the difference between them, the fields each type exposes, and how to manage them effectively.
+
+## Two types of links
+
+<CardGroup cols={2}>
+  <Card title="Website links" icon="link">
+    Any URL you want to share — a personal website, portfolio, blog post, product page, or anything else. You write the full URL and a display title, and can optionally attach a thumbnail image or icon.
+  </Card>
+  <Card title="Platform links" icon="share-nodes">
+    Social media and creator platform profiles. You select the platform (Instagram, X, YouTube, TikTok, etc.) and enter your username. linkinbio.at constructs the correct profile URL automatically and displays a recognizable brand icon.
+  </Card>
+</CardGroup>
+
+## Website links
+
+You manage website links in **Dashboard → Links → Website**. Click **Add new Link** to open the creation dialog, paste your URL, and save. After creation you can edit every field by clicking the pencil icon on the link card.
+
+### Fields
+
+| Field | Description |
+|---|---|
+| `url` | The destination URL. Required. Must be a valid web address. |
+| `title` | The label shown on the button on your public page. |
+| `imageUrl` | An optional thumbnail image displayed alongside the link title. |
+| `iconName` | An optional icon from a supported icon library (see below). Takes precedence over `imageUrl` when both are set. |
+| `featured` | When enabled, the link receives a highlighted visual treatment to draw attention to it. |
+| `order` | The position of the link in the list. Controlled by drag-and-drop. |
+| `archived` | When `true`, the link is hidden from your public page but not deleted. |
+
+### Thumbnails and icons
+
+Each website link can display either a thumbnail image or an icon next to its title. To set one, click the image icon in the link editor.
+
+**Images** — upload or paste a URL for any image to use as a small thumbnail.
+
+**Icons** — type an icon name from one of three supported libraries:
+
+<Tabs>
+  <Tab title="Lucide">
+    Browse icons at [react-icons.github.io/react-icons/icons/lu/](https://react-icons.github.io/react-icons/icons/lu/). Use the `Lu` prefix, for example `LuGlobe`, `LuHeart`, `LuStar`.
+  </Tab>
+  <Tab title="Hero Icons">
+    Browse icons at [react-icons.github.io/react-icons/icons/hi/](https://react-icons.github.io/react-icons/icons/hi/). Use the `Hi` prefix, for example `HiHome`, `HiMail`, `HiUser`.
+  </Tab>
+  <Tab title="Font Awesome">
+    Browse icons at [react-icons.github.io/react-icons/icons/fa/](https://react-icons.github.io/react-icons/icons/fa/). Use the `Fa` prefix, for example `FaHeart`, `FaGithub`, `FaCamera`.
+  </Tab>
+</Tabs>
+
+### Featuring a link
+
+Click the star icon in the link editor to toggle the **featured** flag. A featured link appears with a distinct highlight on your public page, making it stand out from the rest of your link list. You can feature multiple links at once.
+
+## Platform links
+
+You manage platform links in **Dashboard → Links → Platform**. Click **Add a new platform** to open a searchable grid of supported platforms and select the one you want. Enter your username for that platform — linkinbio.at builds the full profile URL for you.
+
+### Fields
+
+| Field | Description |
+|---|---|
+| `provider` | The platform name (e.g. `instagram`, `youtube`, `tiktok`). Selected from the platform picker. |
+| `username` | Your handle or username on that platform. |
+| `order` | The display position. Controlled by drag-and-drop. |
+| `archived` | When `true`, the link is hidden from your public page but not deleted. |
+
+## Reordering links
+
+Both website links and platform links support drag-and-drop ordering. Drag a link card up or down to change its position. The new order is saved automatically.
+
+<Tip>
+  Put your most important link at the top — visitors who arrive on mobile screens often see only the first one or two links before scrolling.
+</Tip>
+
+## Archiving links
+
+The eye icon on each link card toggles the **archived** state. Archiving a link hides it from your public page without removing it from your account. This is useful for temporarily removing seasonal content, pausing a promotion, or keeping links available to re-enable later.
+
+<Info>
+  Archived links still appear in your dashboard link list so you can manage and restore them. They are just not visible to page visitors.
+</Info>
+
+## Click tracking
+
+Every click on a website link or platform link is recorded automatically. The click data is available in your [analytics dashboard](/concepts/analytics), where you can see total clicks across all links and a ranked list of your most-clicked links.
